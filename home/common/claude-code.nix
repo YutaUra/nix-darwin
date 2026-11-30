@@ -134,32 +134,44 @@ let
     "mcp__claude-in-chrome__tabs_context_mcp"
   ];
 
+  enabledPlugins = {
+    "figma@claude-plugins-official" = true;
+    "code-review@claude-plugins-official" = true;
+    "commit-commands@claude-plugins-official" = true;
+    "frontend-design@claude-plugins-official" = true;
+    "pr-review-toolkit@claude-plugins-official" = true;
+    "context7@claude-plugins-official" = true;
+    "typescript-lsp@claude-plugins-official" = true;
+    "feature-dev@claude-plugins-official" = true;
+    "security-guidance@claude-plugins-official" = true;
+    "explanatory-output-style@claude-plugins-official" = true;
+    "ralph-loop@claude-plugins-official" = true;
+    "skill-creator@claude-plugins-official" = true;
+    # 行削除ではなく false 明示にする理由: marketplace にインストール済みのため、
+    # エントリを消すだけだとローカル状態次第で有効に戻り得る。
+    "greptile@claude-plugins-official" = false;
+    "document-skills@anthropic-agent-skills" = true;
+    "yutaura-toolkit@yutaura-marketplace" = true;
+    "modern-web-guidance@googlechrome" = true;
+    "natural-japanese@natural-japanese" = true;
+  } // config._claude.extraPlugins;
+
+  # settings.json の enabledPlugins に書くだけでは、未インストールの plugin は
+  # /plugin install するまで読み込まれない。そこで activation で install を補う。
+  claude-plugin-install = pkgs.writeShellApplication {
+    name = "claude-plugin-install";
+    # git を含める理由: url source の plugin（figma 等）は install 時に git clone するが、
+    # home-manager の activation は PATH を coreutils 等に絞って走るため git が見えない。
+    runtimeInputs = [ pkgs.claude-code pkgs.jq pkgs.git ];
+    text = builtins.readFile ./claude-plugin-install.sh;
+  };
+
   # settings.json を 1 つ共有せず claude 設定ディレクトリごとに生成する理由:
   # moshi-hook は CLAUDE_CODE_PLUGIN_DIRS が「その設定ディレクトリ配下の moshi-plugin」を
   # 正確に指しているかを文字列比較で検査する。両 root へ同一ファイルを配ると
   # 片方が必ず不一致になり、moshi 側から hooks が「未インストール」と見なされる。
   mkSettingsJson = claudeDir: pkgs.writeText "claude-settings.json" (builtins.toJSON ({
-    enabledPlugins = {
-      "figma@claude-plugins-official" = true;
-      "code-review@claude-plugins-official" = true;
-      "commit-commands@claude-plugins-official" = true;
-      "frontend-design@claude-plugins-official" = true;
-      "pr-review-toolkit@claude-plugins-official" = true;
-      "context7@claude-plugins-official" = true;
-      "typescript-lsp@claude-plugins-official" = true;
-      "feature-dev@claude-plugins-official" = true;
-      "security-guidance@claude-plugins-official" = true;
-      "explanatory-output-style@claude-plugins-official" = true;
-      "ralph-loop@claude-plugins-official" = true;
-      "skill-creator@claude-plugins-official" = true;
-      # 行削除ではなく false 明示にする理由: marketplace にインストール済みのため、
-      # エントリを消すだけだとローカル状態次第で有効に戻り得る。
-      "greptile@claude-plugins-official" = false;
-      "document-skills@anthropic-agent-skills" = true;
-      "yutaura-toolkit@yutaura-marketplace" = true;
-      "modern-web-guidance@googlechrome" = true;
-      "natural-japanese@natural-japanese" = true;
-    } // config._claude.extraPlugins;
+    inherit enabledPlugins;
     # /plugin marketplace add を手で打たずに宣言する理由: 新しい K8s コンテナでも
     # 初回起動時に marketplace が自動登録され、プロファイル間で状態がずれない。
     # claude-plugins-official 版を使わない理由: 第三者プラグインの更新が
@@ -344,5 +356,17 @@ in
         ) (baseFiles "${config.home.homeDirectory}/${root}");
       in
         withRoot ".claude" // withRoot ".claude-private";
+
+    # 毎回の switch で走らせてよい理由: install 済みの plugin は installed_plugins.json を
+    # 見て飛ばすため、claude を起動するのは未インストールの plugin があるときだけ。
+    # linkGeneration の後にする理由: install 中に一時的に差し替える settings.json を、
+    # 古い世代ではなく今回の世代の symlink に戻すため。
+    home.activation.installClaudePlugins = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      for claude_dir in "$HOME/.claude" "$HOME/.claude-private"; do
+        run ${lib.getExe claude-plugin-install} "$claude_dir" ${
+          lib.escapeShellArgs (lib.attrNames (lib.filterAttrs (_: enabled: enabled) enabledPlugins))
+        }
+      done
+    '';
   };
 }
