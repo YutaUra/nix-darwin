@@ -18,6 +18,11 @@ let
     ${builtins.readFile ./runcat-statusline.py}
   '';
 
+  claude-proc-stats = pkgs.writeScriptBin "claude-proc-stats" ''
+    #!${pkgs.python3}/bin/python3
+    ${builtins.readFile ./claude_proc_stats.py}
+  '';
+
   # buildNpmPackage を使わない理由: dependencies ゼロで dist にバンドル済みのため
   # npm install も npmDepsHash 維持も不要。
   # npx を使わない理由: statusLine は毎ターン同期実行されるので、パッケージ解決の
@@ -101,6 +106,15 @@ let
     else
       printf '%s\n' "$fallback"
     fi
+
+    # powerline のセグメントにせず別の行にする理由: 上の COLUMNS 補正による 1 行目の幅調整と独立させるため。
+    proc_stats="$(${lib.getExe' claude-proc-stats "claude-proc-stats"})"
+    if [ -n "$proc_stats" ]; then
+      printf '%s\n' "$proc_stats"
+    fi
+    # 明示的に 0 で終える理由: Claude Code は非 0 終了だと statusLine の出力を
+    # 丸ごと捨てるため、末尾の条件判定の結果が漏れると 1 行目まで消える。
+    exit 0
   '';
 
   basePermissions = [
