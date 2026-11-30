@@ -1,4 +1,8 @@
-{ pkgs, ... }: {
+{ pkgs, ... }:
+let
+  live-todo = pkgs.callPackage ../../pkgs/live-todo.nix { };
+in
+{
   imports = [
     ./shell.nix
     ./starship.nix
@@ -34,6 +38,7 @@
     claude-code
     google-cloud-sdk
     zed-editor
+    live-todo
 
     # Docker 関連
     colima
