@@ -5,12 +5,12 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "live-todo";
-  version = "0.2.0";
+  version = "0.5.3";
 
   # dmg ではなく zip を使う理由: dmg の展開には hdiutil が要り、sandbox 内で使えない。
   src = fetchurl {
     url = "https://github.com/yutaura-dev/live-todo/releases/download/v${version}/live-todo-${version}-arm64-mac.zip";
-    hash = "sha256-8N0nTP4O0ZXum/ctsYw26hHbyYLhD8aw0MXRyt+03Jw=";
+    hash = "sha256-+ItOxBtaIGJRiPwgKARSF9FatGTJZnOVcqRoG5qcOew=";
   };
 
   nativeBuildInputs = [ unzip ];
