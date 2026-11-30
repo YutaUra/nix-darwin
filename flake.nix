@@ -24,10 +24,12 @@
       flake = false;
     };
     # beads（bd）— gastown がエージェントの外部メモリとして使う issue tracker。
-    # gastown を pkgs/gastown.nix で自前ビルドしているのにこちらは flake 出力を
+    # gastown を pkgs/gastown.nix で自前ビルドしているのにこちらは上流の overlay を
     # 使う理由: beads は上流が nix を現役で保守しており（overlay.nix / packages.nix
     # を公開し、vendorHash も HEAD と整合している）、completion 生成と
     # metrics 無効化を含む wrapper をそのまま享受できる。
+    # packages ではなく overlay を使うのは、beads-unwrapped を
+    # overlays/beads.nix で差し替えられるようにするため。
     #
     # nixpkgs を follows させる理由: 上流は nixos-25.11 をピンしていて Go 1.26.4 しか
     # 渡せず、HEAD の go.mod が要求する `go 1.26.5` を満たさないままビルドが落ちる。
@@ -108,7 +110,7 @@
           inherit system;
           specialArgs = { inherit username configName; };
           modules = [
-            { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (import ./overlays/gws.nix) (import ./overlays/logq.nix) (_: _: { herdr = inputs.herdr.packages.${system}.default; beads = inputs.beads.packages.${system}.default; github-runner = inputs.nixpkgs-github-runner.legacyPackages.${system}.github-runner; }) ]; }
+            { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (import ./overlays/gws.nix) (import ./overlays/logq.nix) (_: _: { herdr = inputs.herdr.packages.${system}.default; github-runner = inputs.nixpkgs-github-runner.legacyPackages.${system}.github-runner; }) inputs.beads.overlays.default (import ./overlays/beads.nix) ]; }
             ./hosts/${hostname}/default.nix
             retainFlakeInputs
             nix-homebrew.darwinModules.nix-homebrew
