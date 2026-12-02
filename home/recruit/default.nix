@@ -86,6 +86,7 @@ in
     "recpedia@sapuri-agent-plugins" = true;
     "cisco-vpn@sapuri-agent-plugins" = true;
     "kintarou@sapuri-agent-plugins" = true;
+    "feature-flag-cleanup@sapuri-agent-plugins" = true;
   };
 
   # aqua (aquaproj/aqua) でインストールされた CLI を PATH に追加する
