@@ -155,23 +155,23 @@ def visible_range(total: int, capacity: int, focus: Optional[int]) -> tuple:
 
 
 def render(tasks: list, width: int, height: Optional[int] = None, color: bool = True,
-           agent: Optional[str] = None, status: Optional[str] = None) -> list:
+           agent: Optional[str] = None, status: Optional[str] = None,
+           title: Optional[str] = None) -> list:
     def paint(text: str, style: str) -> str:
         return f"{style}{text}{ANSI_RESET}" if color and style else text
 
     done = sum(1 for t in tasks if t.get("status") == "completed")
     counter = f"{done}/{len(tasks)}"
+    heading = truncate(title or "Tasks", max(0, width - display_width(counter) - 1))
+    gap = max(1, width - display_width(heading) - display_width(counter))
+    header = truncate(heading + " " * gap + counter, width)
     label = " · ".join(x for x in (agent, status) if x)
-    title = f"Tasks  {label}" if label else "Tasks"
-    gap = max(1, width - display_width(title) - display_width(counter))
-    header = truncate(title, max(0, width - display_width(counter) - 1)) + " " * gap + counter
-    header = truncate(header, width)
 
     bar_width = max(0, width)
     filled = round(bar_width * done / len(tasks)) if tasks else 0
     bar = paint("━" * filled, ANSI_BOLD_CYAN) + paint("─" * (bar_width - filled), ANSI_DIM)
 
-    lines = [paint(header, ANSI_BOLD_CYAN), bar, ""]
+    lines = [paint(header, ANSI_BOLD_CYAN), bar, paint(truncate(label, width), ANSI_DIM)]
     if not tasks:
         lines.append(truncate("タスクはまだありません", width))
         return lines
@@ -355,7 +355,9 @@ def snapshot(target: Optional[str], width: int, height: int) -> list:
         return render([], width, height, agent=agent or "エージェント未検出")
     root = find_tasks_root(claude_config_dirs(), session)
     tasks = load_tasks(resolve_task_dir(root, session))
-    return render(tasks, width, height, agent=agent, status=pane.get("agent_status"))
+    # Claude Code が会話の話題をターミナルのタイトルにするので、それをタスク群の大枠として出す。
+    return render(tasks, width, height, agent=agent, status=pane.get("agent_status"),
+                  title=pane.get("terminal_title_stripped"))
 
 
 def run_pane() -> int:

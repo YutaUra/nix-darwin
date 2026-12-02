@@ -158,6 +158,31 @@ class RenderTest(unittest.TestCase):
 
         self.assertTrue(all(claude_tasks.display_width(line) <= 20 for line in lines))
 
+    def test_ヘッダー1行目にセッションのタイトルを出す(self):
+        lines = claude_tasks.render(self.tasks(), width=40, color=False, title="tasklist 機能の調査")
+
+        self.assertIn("tasklist 機能の調査", lines[0])
+        self.assertIn("1/4", lines[0])
+
+    def test_長いタイトルは完了数を残して切り詰める(self):
+        title = "とても長いセッションのタイトルがここに入ってしまう場合"
+
+        lines = claude_tasks.render(self.tasks(), width=30, color=False, title=title)
+
+        self.assertTrue(lines[0].endswith("1/4"))
+        self.assertLessEqual(claude_tasks.display_width(lines[0]), 30)
+
+    def test_タイトルが無ければTasksと出す(self):
+        lines = claude_tasks.render(self.tasks(), width=40, color=False)
+
+        self.assertTrue(lines[0].startswith("Tasks"))
+
+    def test_エージェント名と状態は3行目に出す(self):
+        lines = claude_tasks.render(self.tasks(), width=40, color=False, title="x", agent="claude", status="working")
+
+        self.assertIn("claude · working", lines[2])
+        self.assertNotIn("claude", lines[0])
+
     def test_タスクが無いときは案内を出す(self):
         lines = claude_tasks.render([], width=40, color=False)
 
