@@ -205,6 +205,9 @@ let
       # (overlays/claude-code-manifest.json 側で担保)。
       CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
       CLAUDE_CODE_NO_FLICKER = "1";
+      # Opus 4.8 / Sonnet 5 以降は task-tracking tools (TaskCreate 等) が既定で外れる。
+      # context を少し使うが、進捗を ctrl+t や herdr の claude-tasks ペインで追うために戻す。
+      CLAUDE_CODE_ENABLE_TODO_TOOLS = "1";
       # 下の effortLevel ではなく環境変数で指定している理由:
       # Claude Code 2.1.210 時点では settings.json の effortLevel が effort に反映されず、
       # 常にモデル既定値 (high) になる。--settings で明示しても high のままだが、
