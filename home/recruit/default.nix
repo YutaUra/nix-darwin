@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
   # buildNpmPackage を使わない理由:
   # 頻繁にリリースされる npm パッケージで npmDepsHash 維持コストが高い。
@@ -10,6 +10,12 @@ in
   imports = [
     ./git.nix
   ];
+
+  # live-todo は release の zip を Nix で取り込まず、手元のリポジトリでビルドした .app を指す。
+  # release ごとに version と hash を上げて switch する手間をなくすため。store に取り込まない
+  # symlink なので、ビルドし直せば switch なしで反映される（ビルド前はリンク切れになる）。
+  home.file."Applications/live-todo.app".source = config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/work/github.com/yutaura-dev/live-todo/release/mac-arm64/live-todo.app";
 
   home.packages = with pkgs; [
     # AI コーディングエージェント用のターミナルマルチプレクサ
