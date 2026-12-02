@@ -20,6 +20,7 @@ in
     stern
     kustomize
     argocd
+    argo-workflows
 
     # Go
     go
