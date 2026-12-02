@@ -1,0 +1,22 @@
+id = "yutaura.claude-tasks"
+name = "Claude Tasks"
+version = "0.1.0"
+# [[panes]]（plugin 所有ペイン）は 0.9 系の機能
+min_herdr_version = "0.9.0"
+description = "Claude Code のタスク一覧（TaskCreate / TaskUpdate）を隣の split pane に表示し続ける"
+platforms = ["linux", "macos"]
+
+# title は herdr がペインの label に使い、toggle はその label で既存ペインを探す。
+# claude_tasks.py の PANE_LABEL と揃えること。
+[[panes]]
+id = "tasks"
+title = "Tasks"
+placement = "split"
+command = ["python3", "claude_tasks.py", "pane"]
+
+[[actions]]
+id = "toggle"
+title = "Claude Tasks: toggle the pane"
+description = "フォーカス中のエージェントのタスク一覧を右に開く。同じタブで開いていれば閉じる。"
+contexts = ["pane"]
+command = ["python3", "claude_tasks.py", "toggle"]

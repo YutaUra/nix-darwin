@@ -36,6 +36,12 @@ key = "prefix+d"
 type = "shell"
 command = "herdr plugin action invoke worktree-split --plugin hunk.diff"
 
+# claude-tasks プラグイン: Claude Code のタスク一覧を右の split ペインに出す / 閉じる（"t" = tasks）。
+[[keys.command]]
+key = "prefix+t"
+type = "shell"
+command = "herdr plugin action invoke toggle --plugin yutaura.claude-tasks"
+
 # 他モードも使うなら以下を有効化する（衝突しないキーを選ぶこと）:
 # [[keys.command]]
 # key = "prefix+shift+d"   # 既定では close_workspace に割当のため変更が必要

@@ -5,6 +5,7 @@ let
   # リポジトリの配置場所（recruit と Linux コンテナで異なる）に依存しない同一の
   # nix 式で扱えるため。
   worktreeIncludePlugin = ./herdr-plugins/worktree-include;
+  claudeTasksPlugin = ./herdr-plugins/claude-tasks;
 
   # hunk プラグインは flake input（flake=false のソースツリー）として取り込む。
   # in-repo の worktree-include と違いリモート由来なので、実体は flake.lock で
@@ -69,6 +70,16 @@ in
         if [ -S "$HOME/.config/herdr/herdr.sock" ]; then
           ${pkgs.herdr}/bin/herdr plugin link "${worktreeIncludePlugin}" > /dev/null 2>&1 \
             || echo "warning: herdr plugin link に失敗しました（herdr server 未起動の可能性）" >&2
+        fi
+      '';
+
+    # claude-tasks プラグインも同じ方式で登録する。python3 が PATH に必要で、タスクが出るのは
+    # claude-code.nix の CLAUDE_CODE_ENABLE_TODO_TOOLS が有効なときだけ。
+    home.activation.linkHerdrClaudeTasks =
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [ -S "$HOME/.config/herdr/herdr.sock" ]; then
+          ${pkgs.herdr}/bin/herdr plugin link "${claudeTasksPlugin}" > /dev/null 2>&1 \
+            || echo "warning: herdr plugin link (claude-tasks) に失敗しました（herdr server 未起動の可能性）" >&2
         fi
       '';
 
