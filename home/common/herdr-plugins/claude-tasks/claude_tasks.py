@@ -3,6 +3,7 @@
 
   claude_tasks.py toggle   同じタブの Tasks ペインを開く / 閉じる（キーバインド用 action）
   claude_tasks.py pane     Tasks ペイン本体。対象ペインのタスクを読み続けて描画する
+  claude_tasks.py auto-open pane.agent_detected イベントで Claude の横に Tasks を開く
 """
 from __future__ import annotations
 
@@ -266,6 +267,17 @@ def run_herdr_json(args: list) -> Optional[dict]:
         return None
 
 
+def auto_open_target(event: dict, panes: list) -> Optional[str]:
+    # agent_detected は Claude の終了時 (released) にも来るので、それでは開かない。
+    data = event.get("data") or {}
+    if data.get("agent") != "claude" or data.get("released"):
+        return None
+    pane = next((p for p in panes if p.get("pane_id") == data.get("pane_id")), None)
+    if pane is None or find_existing_pane(panes, pane.get("tab_id")):
+        return None
+    return pane["pane_id"]
+
+
 def herdr_bin() -> str:
     return os.environ.get("HERDR_BIN_PATH") or "herdr"
 
@@ -297,6 +309,22 @@ def toggle() -> int:
     if not target:
         print("claude-tasks: 対象のペインが見つかりません", file=sys.stderr)
         return 1
+    open_pane(target)
+    return 0
+
+
+def auto_open() -> int:
+    try:
+        event = json.loads(os.environ.get("HERDR_PLUGIN_EVENT_JSON") or "{}")
+    except ValueError:
+        return 0
+    target = auto_open_target(event, list_panes())
+    if target:
+        open_pane(target)
+    return 0
+
+
+def open_pane(target: str) -> None:
     # --no-focus: 表示専用なので、開いた後もエージェントへそのまま入力を続けられるようにする。
     opened = run_herdr_json([
         "plugin", "pane", "open",
@@ -307,7 +335,6 @@ def toggle() -> int:
     pane_id = (((opened or {}).get("plugin_pane") or {}).get("pane") or {}).get("pane_id")
     if pane_id:
         _shrink(pane_id)
-    return 0
 
 
 def _shrink(pane_id: str) -> None:
@@ -380,9 +407,9 @@ def _wait_for_quit(timeout: float) -> bool:
 
 
 def main(argv: list) -> int:
-    commands = {"toggle": toggle, "pane": run_pane}
+    commands = {"toggle": toggle, "pane": run_pane, "auto-open": auto_open}
     if len(argv) != 1 or argv[0] not in commands:
-        print("usage: claude_tasks.py toggle|pane", file=sys.stderr)
+        print("usage: claude_tasks.py toggle|pane|auto-open", file=sys.stderr)
         return 2
     return commands[argv[0]]()
 

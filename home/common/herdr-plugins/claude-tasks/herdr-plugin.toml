@@ -14,6 +14,12 @@ title = "Tasks"
 placement = "split"
 command = ["python3", "claude_tasks.py", "pane"]
 
+# Claude を起動したタブでは最初から Tasks を出す。閉じても、そのタブで Claude が
+# 再検出されるまでは開き直さない（同じタブに Tasks があれば何もしない）。
+[[events]]
+on = "pane.agent_detected"
+command = ["python3", "claude_tasks.py", "auto-open"]
+
 [[actions]]
 id = "toggle"
 title = "Claude Tasks: toggle the pane"

@@ -228,6 +228,33 @@ class PickTargetTest(unittest.TestCase):
         self.assertIsNone(claude_tasks.pick_target(self.panes(), "w1:p3"))
 
 
+class AutoOpenTargetTest(unittest.TestCase):
+    def panes(self, with_tasks_pane=False):
+        panes = [{"pane_id": "w1:p1", "tab_id": "w1:t1", "agent": "claude"}]
+        if with_tasks_pane:
+            panes.append({"pane_id": "w1:p2", "tab_id": "w1:t1", "label": "Tasks"})
+        return panes
+
+    def event(self, agent="claude", released=False, pane_id="w1:p1"):
+        return {"event": "pane.agent_detected",
+                "data": {"pane_id": pane_id, "workspace_id": "w1", "agent": agent, "released": released}}
+
+    def test_claudeが検出されたらそのペインを対象にする(self):
+        self.assertEqual(claude_tasks.auto_open_target(self.event(), self.panes()), "w1:p1")
+
+    def test_claude以外のエージェントでは開かない(self):
+        self.assertIsNone(claude_tasks.auto_open_target(self.event(agent="codex"), self.panes()))
+
+    def test_エージェントが終了したときは開かない(self):
+        self.assertIsNone(claude_tasks.auto_open_target(self.event(released=True), self.panes()))
+
+    def test_同じタブにTasksペインがあれば開かない(self):
+        self.assertIsNone(claude_tasks.auto_open_target(self.event(), self.panes(with_tasks_pane=True)))
+
+    def test_ペインが見つからなければ開かない(self):
+        self.assertIsNone(claude_tasks.auto_open_target(self.event(pane_id="w1:p9"), self.panes()))
+
+
 class FindExistingPaneTest(unittest.TestCase):
     def test_同じタブのTasksペインを見つける(self):
         panes = [
