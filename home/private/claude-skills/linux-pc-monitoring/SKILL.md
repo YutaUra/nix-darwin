@@ -45,6 +45,11 @@ curl -s http://linux-pc:9090/api/v1/query_range \
 | 起動してからの時間（h） | `(time() - node_boot_time_seconds) / 3600` |
 | Wi-Fi の受信 / 送信（Mbps） | `rate(node_network_receive_bytes_total{device="wlp131s0"}[5m]) * 8 / 1e6`（送信は `transmit`） |
 | 収集できているか | `up{job="node"}`（1 なら正常） |
+| Claude Code のセッション数（種類・プロジェクト別） | `sum by (kind, project) (claude_code_sessions)` |
+| Claude Code のセッションが使っているメモリ（GiB） | `sum by (kind, project) (claude_code_memory_bytes) / 2^30` |
+| remote-control が動いているか | `claude_code_remote_control_up`（1 なら動いている） |
+
+Claude Code のセッションの `kind` は `interactive`（ターミナルで対話）/ `remote`（remote-control 経由。claude.ai/code やアプリから始めたもの）/ `print`（`claude -p`）。`project` は作業ディレクトリの名前で、ホームなら `~`。remote-control は personal（`~/work/github.com/YutaUra/personal`）で systemd のサービス `claude-remote-control-personal` として常駐している。
 
 温度センサーの `chip` は `platform_coretemp_0`（CPU）、`nvme_nvme0`（SSD）、`i2c_0_0_0051` と `i2c_0_0_0053`（メモリ 2 枚）、`ieee80211_phy0`（Wi-Fi）。
 一覧は `count by (chip) (node_hwmon_temp_celsius)` で出る。
