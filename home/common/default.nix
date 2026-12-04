@@ -45,10 +45,9 @@
     lima
 
     # ランタイム
-    nodejs_22
+    nodejs_26
     bun
-    # doInstallCheck = false: nixpkgs upstream の Disable.test.ts が失敗するため一時的にテストをスキップ
-    (corepack.overrideAttrs (old: { doInstallCheck = false; meta = old.meta // { priority = 0; }; }))
+    corepack
 
     # IaC
     opentofu
