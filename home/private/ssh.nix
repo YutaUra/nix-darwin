@@ -1,4 +1,4 @@
-{ config, ... }: {
+{ config, pkgs, ... }: {
   programs.ssh = {
     enable = true;
     # home-manager 既定の Host * ブロックを出さない理由: 手書きだった ~/.ssh/config を
@@ -29,4 +29,18 @@
   # ssh はこの公開鍵と一致する鍵だけをエージェントから選んで使う。
   home.file.".ssh/linux-pc-sudo.pub".text =
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtvBM6f9/Fw+uqY5oqTazpv2Y070HZtP201Chw4BjYF linux-pc sudo\n";
+
+  # linux-pc への対話的な ssh だけ、貼り付けた Mac のファイルを転送してパスを置き換えるラッパーを通す。
+  # ssh の設定ではなく zsh の関数にする理由: ProxyCommand などでは利用者のキー入力（貼り付け）に触れないため。
+  # コマンド付きの実行や他の接続先は、端末の入力を書き換えてはいけないので普通の ssh のまま。
+  home.packages = [ (pkgs.callPackage ../../pkgs/ssh-paste-relay { }) ];
+  programs.zsh.initContent = ''
+    ssh() {
+      if [[ $# -eq 1 && $1 == linux-pc ]]; then
+        ssh-paste-relay linux-pc
+      else
+        command ssh "$@"
+      fi
+    }
+  '';
 }
