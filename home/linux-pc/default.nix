@@ -1,6 +1,7 @@
 { lib, pkgs, ... }: {
   imports = [
     ../common/git.nix
+    ../common/shell-base.nix
   ];
 
   # この PC に home-manager を入れた時点の版。上げると既存ファイルの扱いが変わるので、入れた後は変えない。
