@@ -94,8 +94,14 @@ class RewriteTest(unittest.TestCase):
         self.assertEqual(relay.rewrite(link, up, max_bytes=100), link)
         self.assertEqual(up.calls, [])
 
-    def test_キーチェーンの中のファイルは転送しない(self):
+    def test_Library_の中のファイルは転送しない(self):
         self.assertFalse(relay.is_allowed(os.path.expanduser("~/Library/Keychains/login.keychain-db")))
+        self.assertFalse(relay.is_allowed(os.path.expanduser("~/Library/Cookies/Cookies.binarycookies")))
+
+    def test_大文字小文字を変えても_Library_の判定をすり抜けない(self):
+        # macOS のファイルシステムは大文字小文字を区別しないので、~/library/keychains も同じ場所を指す
+        self.assertFalse(relay.is_allowed(os.path.expanduser("~/library/keychains/login.keychain-db")))
+        self.assertFalse(relay.is_allowed(os.path.expanduser("~/LIBRARY/Keychains/x")))
 
 
 class UploadCommandTest(unittest.TestCase):

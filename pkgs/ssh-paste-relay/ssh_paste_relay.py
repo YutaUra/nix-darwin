@@ -19,6 +19,7 @@ import subprocess
 import sys
 import termios
 import tty
+import unicodedata
 
 PASTE_START = b"\x1b[200~"
 PASTE_END = b"\x1b[201~"
@@ -32,18 +33,28 @@ PATH_RE = re.compile(r"""'(/[^']+)'|"(/[^"]+)"|((?:~|/)(?:\\.|[^\s\\'"])+)""")
 
 
 # 貼り付けた文章に秘密情報のパスが含まれていても（cat ~/.ssh/id_ed25519 をコピーした等）、
-# 気づかないうちに接続先へコピーしないため、隠しファイル・隠しディレクトリの中とキーチェーンは転送しない。
+# 気づかないうちに接続先へコピーしないため、隠しファイル・隠しディレクトリの中と ~/Library は転送しない。
+# ~/Library 全体にする理由: キーチェーン・Cookie・メール・各アプリのデータなど秘密情報が多いため。
 # 拡張子で画像に絞らない理由: 画像以外のファイル（PDF やログ）を渡したい場面もあるため。
-_DENIED_DIRS = [os.path.expanduser("~/Library/Keychains")]
+_DENIED_DIRS = [os.path.expanduser("~/Library")]
+
+
+def _canonical(path):
+    # macOS のファイルシステムは大文字小文字を区別せず、ファイル名を NFD で持つことがあるので、
+    # 文字列で比べる前に NFC と casefold で揃える（~/library/keychains で判定をすり抜けないため）。
+    return unicodedata.normalize("NFC", path).casefold()
 
 
 def is_allowed(path):
     real = os.path.realpath(path)
     if any(part.startswith(".") for part in real.split(os.sep) if part not in ("", ".", "..")):
         return False
-    return not any(
-        real == d or real.startswith(os.path.realpath(d) + os.sep) for d in _DENIED_DIRS
-    )
+    canon = _canonical(real)
+    for d in _DENIED_DIRS:
+        denied = _canonical(os.path.realpath(d))
+        if canon == denied or canon.startswith(denied + os.sep):
+            return False
+    return True
 
 
 def upload_command(rel):
