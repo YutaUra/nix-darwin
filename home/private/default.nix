@@ -25,6 +25,8 @@ in
   imports = [
     # Gas Town（gt）本体と周辺依存（beads / dolt / tmux / shell 連携）の一式。
     ./gastown.nix
+    # ~/.ssh/config（Host ごとの設定）
+    ./ssh.nix
   ];
 
   # private 固有の home.packages
