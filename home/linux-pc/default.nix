@@ -13,6 +13,14 @@
   # git.nix の core.editor（code --wait）を上書きする理由: linux-pc には VS Code が無く、
   # SSH の中で git commit のエディタが開けないため。
   programs.git.settings.core.editor = lib.mkForce "vim";
+  # git の https 認証にも gh のトークンを使う（gitCredentialHelper は既定で有効）。
+  # SSH 鍵（Mac の 1Password の転送）にしない理由: iPhone の Moshi から入ったときは
+  # 転送するエージェントが無く、linux-pc 上の Claude Code が clone も push もできなくなるため。
+  programs.gh = {
+    enable = true;
+    settings.git_protocol = "https";
+  };
+
   home.packages = [
     pkgs.vim
     pkgs.claude-code
