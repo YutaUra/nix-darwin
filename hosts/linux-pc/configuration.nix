@@ -202,7 +202,134 @@
         ];
       }
     ];
+    provision.alerting = {
+      # url を直接書かない理由: Webhook の URL を知っていれば誰でもチャンネルに投稿でき、
+      # このリポジトリは公開されているため。Grafana が provisioning を読むときに
+      # 環境変数（下の EnvironmentFile で渡す）へ置き換える。
+      contactPoints.settings = {
+        apiVersion = 1;
+        contactPoints = [
+          {
+            orgId = 1;
+            name = "slack";
+            receivers = [
+              {
+                uid = "slack";
+                type = "slack";
+                settings.url = "$SLACK_WEBHOOK_URL";
+              }
+            ];
+          }
+        ];
+      };
+      policies.settings = {
+        apiVersion = 1;
+        policies = [
+          {
+            orgId = 1;
+            receiver = "slack";
+            group_by = [ "grafana_folder" "alertname" ];
+          }
+        ];
+      };
+      rules.settings =
+        let
+          # datasource の provisioning で uid を指定していないため、Grafana が名前から作った値。
+          prometheusUid = "PBFA97CFB590B2093";
+          # 通知文で $values ではなく .Values を使う理由: Grafana は provisioning の読み込み時に
+          # $名前 を環境変数として展開するため、$values が空文字に置き換わってしまう。
+          mkRule =
+            { uid, title, expr, op, threshold, pendingFor, summary, noDataState ? "OK" }:
+            {
+              inherit uid title noDataState;
+              condition = "C";
+              "for" = pendingFor;
+              execErrState = "Error";
+              annotations.summary = summary;
+              data = [
+                {
+                  refId = "A";
+                  relativeTimeRange = { from = 600; to = 0; };
+                  datasourceUid = prometheusUid;
+                  model = { refId = "A"; inherit expr; instant = true; };
+                }
+                {
+                  refId = "C";
+                  datasourceUid = "__expr__";
+                  model = {
+                    refId = "C";
+                    type = "threshold";
+                    expression = "A";
+                    conditions = [ { evaluator = { type = op; params = [ threshold ]; }; } ];
+                  };
+                }
+              ];
+            };
+        in
+        {
+          apiVersion = 1;
+          groups = [
+            {
+              orgId = 1;
+              name = "linux-pc";
+              folder = "linux-pc";
+              interval = "1m";
+              rules = [
+                (mkRule {
+                  uid = "linux-pc-cpu-temp";
+                  title = "CPU 温度が高い";
+                  expr = ''max(node_hwmon_temp_celsius{chip=~"platform_coretemp.*"})'';
+                  op = "gt";
+                  threshold = 90;
+                  pendingFor = "5m";
+                  summary = ''CPU 温度が {{ printf "%.1f" .Values.A.Value }}°C（90°C 超が 5 分続いた）'';
+                })
+                (mkRule {
+                  uid = "linux-pc-nvme-temp";
+                  title = "SSD の温度が高い";
+                  expr = ''node_hwmon_temp_celsius{chip="nvme_nvme0",sensor="temp1"}'';
+                  op = "gt";
+                  threshold = 70;
+                  pendingFor = "5m";
+                  summary = ''NVMe の温度が {{ printf "%.1f" .Values.A.Value }}°C（70°C 超が 5 分続いた）'';
+                })
+                (mkRule {
+                  uid = "linux-pc-disk-free";
+                  title = "ディスクの空きが少ない";
+                  expr = ''node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} * 100'';
+                  op = "lt";
+                  threshold = 10;
+                  pendingFor = "5m";
+                  summary = ''/ の空きが {{ printf "%.1f" .Values.A.Value }}%（10% 未満）'';
+                })
+                (mkRule {
+                  uid = "linux-pc-memory";
+                  title = "メモリが足りない";
+                  expr = "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100";
+                  op = "gt";
+                  threshold = 90;
+                  pendingFor = "10m";
+                  summary = ''メモリ使用率が {{ printf "%.1f" .Values.A.Value }}%（90% 超が 10 分続いた）'';
+                })
+                (mkRule {
+                  uid = "linux-pc-node-down";
+                  title = "node_exporter から値が取れない";
+                  expr = ''up{job="node"}'';
+                  op = "lt";
+                  threshold = 1;
+                  pendingFor = "5m";
+                  summary = "Prometheus が node_exporter から値を取れていない（監視が止まっている）";
+                  noDataState = "Alerting";
+                })
+              ];
+            }
+          ];
+        };
+    };
   };
+  # Slack の Webhook URL（SLACK_WEBHOOK_URL=...）。公開リポジトリに置けないので PC 上で一度だけ作る。
+  # 先頭の - は、ファイルが無くても Grafana 自体は起動させるため（Slack への通知だけが失敗する）。
+  systemd.services.grafana.serviceConfig.EnvironmentFile = "-/var/lib/grafana-secrets/alerting.env";
   systemd.services.grafana-secret-key = {
     wantedBy = [ "grafana.service" ];
     before = [ "grafana.service" ];
