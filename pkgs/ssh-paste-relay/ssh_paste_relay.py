@@ -31,6 +31,48 @@ PENDING_TIMEOUT = 0.05
 PATH_RE = re.compile(r"""'(/[^']+)'|"(/[^"]+)"|((?:~|/)(?:\\.|[^\s\\'"])+)""")
 
 
+# 貼り付けた文章に秘密情報のパスが含まれていても（cat ~/.ssh/id_ed25519 をコピーした等）、
+# 気づかないうちに接続先へコピーしないため、隠しファイル・隠しディレクトリの中と ~/Library は転送しない。
+# ~/Library 全体にする理由: キーチェーン・Cookie・メール・各アプリのデータなど秘密情報が多いため。
+# 拡張子で画像に絞らない理由: 画像以外のファイル（PDF やログ）を渡したい場面もあるため。
+_DENIED_DIRS = [os.path.expanduser("~/Library")]
+
+
+def _is_within(path, directory):
+    # パスの文字列ではなくファイルシステム上の実体（st_dev, st_ino）で比べる理由: macOS では大文字小文字の違い・
+    # NFD のファイル名・/System/Volumes/Data 経由（firmlink）でも同じ場所を指せ、文字列比較ではすり抜けられるため。
+    try:
+        target = os.stat(directory)
+    except OSError:
+        return False
+    p = path
+    while True:
+        try:
+            st = os.stat(p)
+            if (st.st_dev, st.st_ino) == (target.st_dev, target.st_ino):
+                return True
+        except OSError:
+            pass
+        parent = os.path.dirname(p)
+        if parent == p:
+            return False
+        p = parent
+
+
+def is_allowed(path, denied_dirs=None):
+    real = os.path.realpath(path)
+    if any(part.startswith(".") for part in real.split(os.sep) if part not in ("", ".", "..")):
+        return False
+    return not any(_is_within(real, d) for d in (_DENIED_DIRS if denied_dirs is None else denied_dirs))
+
+
+def upload_command(rel):
+    """接続先で rel（ホームからの相対パス）にファイルを書き込むコマンド。自分だけが読める権限で作る。"""
+    return (
+        "umask 077 && mkdir -p " + shlex.quote(os.path.dirname(rel)) + " && cat > " + shlex.quote(rel)
+    )
+
+
 def _escape(path):
     return re.sub(r"([\s'\"\\])", r"\\\1", path)
 
@@ -42,7 +84,11 @@ def rewrite(text, upload, max_bytes=MAX_BYTES, log=None):
         single, double, bare = m.group(1), m.group(2), m.group(3)
         local = single or double or re.sub(r"\\(.)", r"\1", bare)
         local = os.path.expanduser(local)
-        if not os.path.isfile(local) or os.path.getsize(local) > max_bytes:
+        if (
+            not os.path.isfile(local)
+            or not is_allowed(local)
+            or os.path.getsize(local) > max_bytes
+        ):
             return m.group(0)
         try:
             remote = upload(local)
@@ -129,9 +175,7 @@ class Uploader:
             data = f.read()
         # 内容のハッシュで分ける理由: 同じ名前の別の画像（スクショは名前が日時だけ）を上書きしないため。
         rel = f"{REMOTE_DIR}/{hashlib.sha256(data).hexdigest()[:16]}/{os.path.basename(local)}"
-        self._ssh(
-            "mkdir -p " + shlex.quote(os.path.dirname(rel)) + " && cat > " + shlex.quote(rel), data
-        )
+        self._ssh(upload_command(rel), data)
         remote = self.remote_home + "/" + rel
         print(f"uploaded {local} -> {remote}", file=self.log, flush=True)
         return remote

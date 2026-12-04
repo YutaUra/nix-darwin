@@ -66,6 +66,67 @@ class RewriteTest(unittest.TestCase):
     def test_転送に失敗したら元のパスのまま残す(self):
         self.assertEqual(relay.rewrite(self.escaped, FakeUploader(fail=True), max_bytes=100), self.escaped)
 
+    def test_隠しディレクトリの中のファイルは転送しない(self):
+        secret_dir = os.path.join(self.dir, ".ssh")
+        os.mkdir(secret_dir)
+        key = os.path.join(secret_dir, "id_ed25519")
+        open(key, "w").close()
+        up = FakeUploader()
+        text = "cat " + key
+        self.assertEqual(relay.rewrite(text, up, max_bytes=100), text)
+        self.assertEqual(up.calls, [])
+
+    def test_隠しファイルは転送しない(self):
+        env = os.path.join(self.dir, ".env")
+        open(env, "w").close()
+        up = FakeUploader()
+        self.assertEqual(relay.rewrite(env, up, max_bytes=100), env)
+        self.assertEqual(up.calls, [])
+
+    def test_シンボリックリンクは実体の場所で判定する(self):
+        secret_dir = os.path.join(self.dir, ".aws")
+        os.mkdir(secret_dir)
+        cred = os.path.join(secret_dir, "credentials")
+        open(cred, "w").close()
+        link = os.path.join(self.dir, "innocent.png")
+        os.symlink(cred, link)
+        up = FakeUploader()
+        self.assertEqual(relay.rewrite(link, up, max_bytes=100), link)
+        self.assertEqual(up.calls, [])
+
+    def _denied_tree(self):
+        denied = os.path.join(self.dir, "Library")
+        os.makedirs(os.path.join(denied, "Keychains"))
+        target = os.path.join(denied, "Keychains", "login.keychain-db")
+        open(target, "w").close()
+        return denied, target
+
+    def test_拒否するディレクトリの中のファイルは転送しない(self):
+        denied, target = self._denied_tree()
+        self.assertFalse(relay.is_allowed(target, denied_dirs=[denied]))
+        self.assertTrue(relay.is_allowed(self.img, denied_dirs=[denied]))
+
+    def test_大文字小文字を変えても拒否するディレクトリの判定をすり抜けない(self):
+        # macOS のファイルシステムは大文字小文字を区別しないので、library/keychains も同じ場所を指す
+        denied, target = self._denied_tree()
+        variant = target.replace("Library", "library").replace("Keychains", "KEYCHAINS")
+        if not os.path.exists(variant):
+            self.skipTest("大文字小文字を区別するファイルシステム")
+        self.assertFalse(relay.is_allowed(variant, denied_dirs=[denied]))
+
+    def test_データボリューム経由のパスでも拒否するディレクトリの判定をすり抜けない(self):
+        # macOS では /System/Volumes/Data/<パス> も同じファイルを指す（firmlink）
+        denied, target = self._denied_tree()
+        variant = "/System/Volumes/Data" + os.path.realpath(target)
+        if not os.path.exists(variant):
+            self.skipTest("firmlink の無い環境")
+        self.assertFalse(relay.is_allowed(variant, denied_dirs=[denied]))
+
+class UploadCommandTest(unittest.TestCase):
+    def test_転送先は自分だけが読める権限で作る(self):
+        cmd = relay.upload_command(".cache/ssh-paste/abc/a.png")
+        self.assertTrue(cmd.startswith("umask 077 && "))
+
 
 class PasteFilterTest(unittest.TestCase):
     def make(self):
