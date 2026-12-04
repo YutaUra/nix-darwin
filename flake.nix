@@ -164,13 +164,14 @@
       nixosConfigurations."linux-pc" = inputs.nixpkgs-nixos.lib.nixosSystem {
         modules = [
           # nixos-26.05 の claude-code は古いので、Mac と同じく最新版に差し替える。
-          { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) ]; }
+          { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (final: _: { herdr = inputs.herdr.packages.${final.stdenv.hostPlatform.system}.default; }) ]; }
           ./hosts/linux-pc/configuration.nix
           inputs.home-manager-nixos.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "before-nix";
+            home-manager.extraSpecialArgs = { inherit (inputs) herdr-plugin-hunk; herdr-src = inputs.herdr; };
             home-manager.users.yutaura = import ./home/linux-pc/default.nix;
           }
         ];
