@@ -1,4 +1,12 @@
-{ ... }: {
+{ lib, ... }: {
+  imports = [
+    ../common/git.nix
+  ];
+
   # この PC に home-manager を入れた時点の版。上げると既存ファイルの扱いが変わるので、入れた後は変えない。
   home.stateVersion = "26.05";
+
+  # git.nix の core.editor（code --wait）を上書きする理由: linux-pc には VS Code が無く、
+  # SSH の中で git commit のエディタが開けないため。
+  programs.git.settings.core.editor = lib.mkForce "vim";
 }
