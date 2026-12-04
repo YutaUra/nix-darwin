@@ -6,15 +6,15 @@
     # bun は node/npm と違い NIX_SSL_CERT_FILE を読まないため、TLS 検証に使う CA バンドルを
     # 明示的に渡す。これが無いと `bunx` の manifest 取得が
     # UNKNOWN_CERTIFICATE_VERIFICATION_ERROR で失敗する（企業ネットワークの CA が nix の
-    # バンドルにのみ含まれ、bun のデフォルト信頼ストアには無いため）。herdr の hunk プラグインが
-    # `bunx hunkdiff` を使うので必須。node が参照するのと同一ファイルを指すよう NIX_SSL_CERT_FILE を
-    # 優先し、未設定環境向けに標準パスをフォールバックにする。
+    # バンドルにのみ含まれ、bun のデフォルト信頼ストアには無いため）。
+    # node が参照するのと同一ファイルを指すよう NIX_SSL_CERT_FILE を優先し、
+    # 未設定環境向けに標準パスをフォールバックにする。
     #
     # home.sessionVariables ではなく envExtra(.zshenv) に置く理由:
     # sessionVariables は login shell 用に .zprofile を生成しにいくが、当環境では .zprofile が
     # prezto 所有の symlink のため home-manager activation が衝突で停止する。.zshenv は既に
-    # home-manager 管理下で衝突が無く、かつ全 zsh 起動で読まれるので herdr の pane run 経由の
-    # bunx にも確実に届く。
+    # home-manager 管理下で衝突が無く、かつ全 zsh 起動で読まれるので herdr の pane の中で
+    # 動く bunx にも確実に届く。
     envExtra = ''
       export NODE_EXTRA_CA_CERTS="''${NIX_SSL_CERT_FILE:-/etc/ssl/certs/ca-certificates.crt}"
     '';

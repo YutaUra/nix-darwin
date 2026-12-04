@@ -15,14 +15,6 @@
     # こちらから追従させて nixpkgs の二重取り込みを防ぐ（単体バイナリなので安全）。
     herdr.url = "github:ogulcancelik/herdr";
     herdr.inputs.nixpkgs.follows = "nixpkgs";
-    # herdr の hunk プラグイン本体。flake ではなくソースツリーとして取り込み、
-    # herdr.nix から store パスを `herdr plugin link` で登録する。
-    # flake.lock でバージョン固定できるよう input 化する（既存の worktree-include は
-    # in-repo なので link のみだが、こちらはリモートのため input で追従させる）。
-    herdr-plugin-hunk = {
-      url = "github:edmundmiller/herdr-plugin-hunk";
-      flake = false;
-    };
     # beads（bd）— gastown がエージェントの外部メモリとして使う issue tracker。
     # gastown を pkgs/gastown.nix で自前ビルドしているのにこちらは上流の overlay を
     # 使う理由: beads は上流が nix を現役で保守しており（overlay.nix / packages.nix
@@ -133,7 +125,7 @@
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
               home-manager.backupFileExtension = "before-nix";
-              home-manager.extraSpecialArgs = { inherit username; inherit (inputs) herdr-plugin-hunk; herdr-src = inputs.herdr; };
+              home-manager.extraSpecialArgs = { inherit username; herdr-src = inputs.herdr; };
               home-manager.users.${username} = {
                 imports = [
                   ./home/common/default.nix
@@ -171,7 +163,7 @@
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "before-nix";
-            home-manager.extraSpecialArgs = { inherit (inputs) herdr-plugin-hunk; herdr-src = inputs.herdr; };
+            home-manager.extraSpecialArgs = { herdr-src = inputs.herdr; };
             home-manager.users.yutaura = import ./home/linux-pc/default.nix;
           }
         ];
@@ -188,7 +180,7 @@
             })
           ];
         };
-        extraSpecialArgs = { inherit (inputs) herdr-plugin-hunk; herdr-src = inputs.herdr; };
+        extraSpecialArgs = { herdr-src = inputs.herdr; };
         modules = [
           ./home/qall-k8s/default.nix
           {

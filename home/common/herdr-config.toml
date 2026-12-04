@@ -29,26 +29,9 @@ resume_agents_on_restore = true
 # プレフィックスキーは既定の ctrl+b のまま（明示不要）。
 # 既定バインドと衝突しないキーを custom command に割り当てる。
 
-# hunk プラグイン: 未コミットの作業ツリー差分を split ペインで開く（"d" = diff）。
-# アクション自体が split の作成と hunkdiff 実行までを行うため、事前の手動分割は不要。
-[[keys.command]]
-key = "prefix+d"
-type = "shell"
-command = "herdr plugin action invoke worktree-split --plugin hunk.diff"
-
 # claude-tasks プラグイン: Claude Code のタスク一覧を右の split ペインに出す / 閉じる（"t" = tasks）。
 [[keys.command]]
 key = "prefix+t"
 type = "shell"
 command = "herdr plugin action invoke toggle --plugin yutaura.claude-tasks"
 
-# 他モードも使うなら以下を有効化する（衝突しないキーを選ぶこと）:
-# [[keys.command]]
-# key = "prefix+shift+d"   # 既定では close_workspace に割当のため変更が必要
-# type = "shell"
-# command = "herdr plugin action invoke staged-split --plugin hunk.diff"
-#
-# [[keys.command]]
-# key = "prefix+alt+d"
-# type = "shell"
-# command = "herdr plugin action invoke branch-split --plugin hunk.diff"
