@@ -110,6 +110,12 @@ in
   # 他人のコードを動かす self-hosted runner には、この dockerd を渡さない。
   virtualisation.docker.enable = true;
 
+  # corepack が落とす pnpm 12 の pnpm-native など、一般的な Linux 向けに動的リンクされた
+  # バイナリを動かすため。npm で配られる oxlint や turbo のようなネイティブバイナリも同じ。
+  # 個別に patchelf しない理由: corepack や npm が版ごとに落とし直すので、当てても消える。
+  # nixpkgs の pnpm を使わない理由: packageManager で固定した版と一致させられない。
+  programs.nix-ld.enable = true;
+
   # ログインシェルを zsh にするには、システム側でも有効にして /etc/shells に登録する必要がある。
   programs.zsh.enable = true;
 
