@@ -187,6 +187,16 @@ let
         source = "github";
         repo = "coji/natural-japanese";
       };
+      # enabledPlugins で使っているのに宣言していなかったため、Mac 以外（linux-pc 等）では
+      # marketplace が登録されず、yutaura-toolkit と document-skills が入らなかった。
+      yutaura-marketplace.source = {
+        source = "github";
+        repo = "YutaUra/claude-marketplace";
+      };
+      anthropic-agent-skills.source = {
+        source = "github";
+        repo = "anthropics/skills";
+      };
     };
     env = {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";
