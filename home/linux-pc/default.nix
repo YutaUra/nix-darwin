@@ -1,4 +1,4 @@
-{ lib, ... }: {
+{ lib, pkgs, ... }: {
   imports = [
     ../common/git.nix
   ];
@@ -9,4 +9,5 @@
   # git.nix の core.editor（code --wait）を上書きする理由: linux-pc には VS Code が無く、
   # SSH の中で git commit のエディタが開けないため。
   programs.git.settings.core.editor = lib.mkForce "vim";
+  home.packages = [ pkgs.vim ];
 }
