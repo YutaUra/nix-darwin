@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }: {
+{ lib, pkgs, config, ... }: {
   imports = [
     ../common/git.nix
     ../common/shell-base.nix
@@ -7,6 +7,8 @@
     ../common/ghq.nix
     ../common/direnv.nix
     ../common/herdr.nix
+    # iPhone の Moshi に Claude Code の承認待ちや完了を通知する hook（Mac の private と共有）
+    ../private/moshi-claude.nix
   ];
 
   # この PC に home-manager を入れた時点の版。上げると既存ファイルの扱いが変わるので、入れた後は変えない。
@@ -57,7 +59,18 @@
     # 26 は corepack を同梱しなくなったので、単体の corepack を入れる（Mac の priority の上書きは不要）。
     pkgs.nodejs_26
     pkgs.corepack
-    # iPhone の Moshi の Easy Pair（moshi-hook host setup）と、Claude Code の通知に使う。
-    (pkgs.callPackage ../../pkgs/moshi-hook.nix { })
   ];
+
+  # Mac の launchd agent と同じく moshi-hook のデーモン（Unix socket と Moshi への WebSocket）を常駐させる。
+  # ログアウト中も herdr の中の Claude Code から通知できるよう、ホスト側で linger を有効にしている。
+  systemd.user.services.moshi-hook = {
+    Unit.Description = "moshi-hook daemon";
+    Service = {
+      ExecStart = "${config.home.profileDirectory}/bin/moshi-hook serve";
+      Restart = "always";
+      # serve は context 取得で herdr を呼ぶため、profile の bin を PATH に通す。
+      Environment = [ "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
 }
