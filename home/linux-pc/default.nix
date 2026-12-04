@@ -34,5 +34,13 @@
     # playwright-cli が CDP で attach する Agent 用ブラウザ。Playwright が自分で落とすブラウザは
     # NixOS では共有ライブラリが解決できず起動しないため、nixpkgs の chromium を使う。
     pkgs.chromium
+    pkgs.fd
+    pkgs.ripgrep
+    # devShell が node だけを持ち、pnpm は packageManager の版を corepack で入れる前提のリポジトリがある。
+    # devShell の外でも node と pnpm を使えるようにする。
+    # Mac の nodejs_22 に合わせない理由: 22 は 2027-04 に EOL で、26 が Active LTS のため。
+    # 26 は corepack を同梱しなくなったので、単体の corepack を入れる（Mac の priority の上書きは不要）。
+    pkgs.nodejs_26
+    pkgs.corepack
   ];
 }
