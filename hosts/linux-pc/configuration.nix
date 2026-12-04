@@ -420,6 +420,23 @@
   # ログインなどを人が引き取れるようにする、playwright-cli 標準のダッシュボード。
   # 仮想画面 + VNC にしない理由: ダッシュボードは CDP の screencast で headless のままでも
   # 画面を映して操作を受け付けるため、Xvfb や VNC を常駐させなくて済む。
+  # personal を拠点に、claude.ai/code や iPhone の Claude アプリから linux-pc の Claude Code を使う。
+  # SSH の中で動かすと接続を切ったときに止まるので常駐させる。
+  # 初回の確認（フォルダの信頼・Remote Control の有効化・spawn mode）は一度手で起動して ~/.claude.json に記録済み。
+  systemd.services.claude-remote-control-personal = {
+    # セッションから git / gh / playwright-cli / bun などを使えるよう、ログインシェルと同じ PATH にする。
+    path = [ "/run/current-system/sw" "/etc/profiles/per-user/yutaura" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      User = "yutaura";
+      WorkingDirectory = "/home/yutaura/work/github.com/YutaUra/personal";
+      ExecStart = "${pkgs.lib.getExe pkgs.claude-code} remote-control --spawn=same-dir --name personal";
+      Restart = "always";
+      RestartSec = 10;
+    };
+  };
   systemd.services.playwright-dashboard = {
     # systemd のサービスは PATH が最小限で、npx が中で起動する sh が見つからず落ちるため、
     # ログインシェルと同じくシステムとユーザーのプロファイルを PATH に入れる。
