@@ -80,6 +80,7 @@
     isNormalUser = true;
     description = "YutaUra";
     extraGroups = [ "networkmanager" "wheel" ];
+    shell = pkgs.zsh;
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEw9Sk+tw+buJpNfeIi//+u6n/H8GAd9AwzI/QyaxrA0"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtvBM6f9/Fw+uqY5oqTazpv2Y070HZtP201Chw4BjYF"
@@ -88,6 +89,9 @@
     #  thunderbird
     ];
   };
+
+  # ログインシェルを zsh にするには、システム側でも有効にして /etc/shells に登録する必要がある。
+  programs.zsh.enable = true;
 
   # Install firefox.
   programs.firefox.enable = true;
