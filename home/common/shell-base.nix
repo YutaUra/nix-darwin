@@ -41,6 +41,16 @@
         bindkey -M $km '^[OB' down-line-or-beginning-search
       done
 
+      # SSH が切れたり TUI（Claude Code / herdr / vim など）が異常終了したりすると、アプリが有効にした
+      # マウス報告やフォーカスイベントが端末に残り、マウスを動かすたびに "35;69;38M" のような
+      # 制御文字がプロンプトに流れ込む。リモート側は切断後に元へ戻せないため、
+      # 端末を取り戻した手元のシェルがプロンプトを出すたびに解除する。
+      _reset_terminal_input_modes() {
+        [[ -t 1 ]] && printf '\e[?1000l\e[?1002l\e[?1003l\e[?1004l\e[?1006l\e[?1015l'
+      }
+      autoload -Uz add-zsh-hook
+      add-zsh-hook precmd _reset_terminal_input_modes
+
       # ローカル設定（トークン等）
       [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
     '';
