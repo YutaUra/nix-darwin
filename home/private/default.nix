@@ -198,6 +198,7 @@ in
     # PLUGIN_DIRS を store path に向けない理由: moshi-hook がパスを文字列比較し未インストール扱いになる。
     "moshi-plugin".source = moshiPlugin;
     "skills/moshi-visuals/SKILL.md".source = ./moshi-claude/skills/moshi-visuals/SKILL.md;
+    "skills/linux-pc-monitoring/SKILL.md".source = ./claude-skills/linux-pc-monitoring/SKILL.md;
   };
 
   _claude.extraHooks =
