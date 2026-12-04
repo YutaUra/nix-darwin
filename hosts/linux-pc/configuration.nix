@@ -174,6 +174,22 @@
         isDefault = true;
       }
     ];
+    provision.dashboards.settings.providers = [
+      {
+        name = "linux-pc";
+        options.path = pkgs.linkFarm "grafana-dashboards" [
+          {
+            # https://grafana.com/grafana/dashboards/1860 の revision 46
+            name = "node-exporter-full.json";
+            path = pkgs.fetchurl {
+              name = "node-exporter-full-46.json";
+              url = "https://grafana.com/api/dashboards/1860/revisions/46/download";
+              hash = "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
+            };
+          }
+        ];
+      }
+    ];
   };
   systemd.services.grafana-secret-key = {
     wantedBy = [ "grafana.service" ];
