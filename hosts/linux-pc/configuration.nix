@@ -395,6 +395,9 @@
   # 仮想画面 + VNC にしない理由: ダッシュボードは CDP の screencast で headless のままでも
   # 画面を映して操作を受け付けるため、Xvfb や VNC を常駐させなくて済む。
   systemd.services.playwright-dashboard = {
+    # systemd のサービスは PATH が最小限で、npx が中で起動する sh が見つからず落ちるため、
+    # ログインシェルと同じくシステムとユーザーのプロファイルを PATH に入れる。
+    path = [ "/run/current-system/sw" "/etc/profiles/per-user/yutaura" ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
