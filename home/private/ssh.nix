@@ -7,20 +7,21 @@
     # colima が VM への SSH 設定を書き出すファイル。colima start は ~/.ssh/config に
     # この Include が無いと追記しようとするので、宣言側に入れておく。
     includes = [ "${config.home.homeDirectory}/.colima/ssh_config" ];
-    matchBlocks.secondary = {
-      hostname = "macbook-air-secondary";
-      user = "yutaura";
-      identityFile = "~/.ssh/id_ed25519";
+    settings.secondary = {
+      HostName = "macbook-air-secondary";
+      User = "yutaura";
+      IdentityFile = "~/.ssh/id_ed25519";
     };
     # 自宅 Linux PC。sudo を Touch ID で承認する（pam_ssh_agent_auth）ために、
     # 1Password のエージェントを転送する。
     # Host * で 1Password を使わない理由: エージェントに鍵が 8 本あり、全部を順に試すと
     # MaxAuthTries に当たって他のホストで接続が切られるため。IdentitiesOnly で 1 本に絞る。
-    matchBlocks.linux-pc = {
-      identityFile = "~/.ssh/linux-pc-sudo.pub";
-      identitiesOnly = true;
-      forwardAgent = true;
-      extraOptions.IdentityAgent = ''"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"'';
+    settings.linux-pc = {
+      IdentityFile = "~/.ssh/linux-pc-sudo.pub";
+      IdentitiesOnly = true;
+      ForwardAgent = true;
+      # パスに空白を含むため、ssh_config の構文に合わせて値を引用符で囲む（home-manager は自動で囲まない）。
+      IdentityAgent = ''"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"'';
     };
   };
 
