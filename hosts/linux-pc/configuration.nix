@@ -112,6 +112,14 @@
   };
 
   services.tailscale.enable = true;
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
+  services.xserver.desktopManager.xfce.enable = true;
+  services.xrdp = {
+    enable = true;
+    openFirewall = false;
+    defaultWindowManager = "${pkgs.xfce4-session}/bin/startxfce4";
+  };
 
   systemd.sleep.settings.Sleep = {
     AllowSuspend = "no";
