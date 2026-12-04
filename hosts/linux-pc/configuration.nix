@@ -120,6 +120,30 @@ in
   # 個別に patchelf しない理由: corepack や npm が版ごとに落とし直すので、当てても消える。
   # nixpkgs の pnpm を使わない理由: packageManager で固定した版と一致させられない。
   programs.nix-ld.enable = true;
+  # Playwright が落とす chromium-headless-shell が DT_NEEDED で要求するライブラリ（既定の nix-ld に無いもの）。
+  # devShell で LD_LIBRARY_PATH に渡さない理由: その中で起動する Nix 製のプログラムにも効き、
+  # 別の版のライブラリを読み込ませて壊すことがある。nix-ld なら Nix 外のバイナリにだけ効く。
+  # nixpkgs の playwright-driver.browsers を使わない理由: npm の playwright と版（ブラウザのリビジョン）を
+  # 揃え続ける必要があり、リポジトリごとに版が違うと合わせきれない。
+  programs.nix-ld.libraries = with pkgs; [
+    glib
+    nspr
+    nss
+    at-spi2-atk
+    at-spi2-core
+    dbus
+    libx11
+    libxcomposite
+    libxdamage
+    libxext
+    libxfixes
+    libxrandr
+    libxcb
+    libxkbcommon
+    libgbm
+    expat
+    alsa-lib
+  ];
 
   # ログインシェルを zsh にするには、システム側でも有効にして /etc/shells に登録する必要がある。
   programs.zsh.enable = true;
