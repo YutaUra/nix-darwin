@@ -94,15 +94,33 @@ class RewriteTest(unittest.TestCase):
         self.assertEqual(relay.rewrite(link, up, max_bytes=100), link)
         self.assertEqual(up.calls, [])
 
-    def test_Library_の中のファイルは転送しない(self):
-        self.assertFalse(relay.is_allowed(os.path.expanduser("~/Library/Keychains/login.keychain-db")))
-        self.assertFalse(relay.is_allowed(os.path.expanduser("~/Library/Cookies/Cookies.binarycookies")))
+    def _denied_tree(self):
+        denied = os.path.join(self.dir, "Library")
+        os.makedirs(os.path.join(denied, "Keychains"))
+        target = os.path.join(denied, "Keychains", "login.keychain-db")
+        open(target, "w").close()
+        return denied, target
 
-    def test_大文字小文字を変えても_Library_の判定をすり抜けない(self):
-        # macOS のファイルシステムは大文字小文字を区別しないので、~/library/keychains も同じ場所を指す
-        self.assertFalse(relay.is_allowed(os.path.expanduser("~/library/keychains/login.keychain-db")))
-        self.assertFalse(relay.is_allowed(os.path.expanduser("~/LIBRARY/Keychains/x")))
+    def test_拒否するディレクトリの中のファイルは転送しない(self):
+        denied, target = self._denied_tree()
+        self.assertFalse(relay.is_allowed(target, denied_dirs=[denied]))
+        self.assertTrue(relay.is_allowed(self.img, denied_dirs=[denied]))
 
+    def test_大文字小文字を変えても拒否するディレクトリの判定をすり抜けない(self):
+        # macOS のファイルシステムは大文字小文字を区別しないので、library/keychains も同じ場所を指す
+        denied, target = self._denied_tree()
+        variant = target.replace("Library", "library").replace("Keychains", "KEYCHAINS")
+        if not os.path.exists(variant):
+            self.skipTest("大文字小文字を区別するファイルシステム")
+        self.assertFalse(relay.is_allowed(variant, denied_dirs=[denied]))
+
+    def test_データボリューム経由のパスでも拒否するディレクトリの判定をすり抜けない(self):
+        # macOS では /System/Volumes/Data/<パス> も同じファイルを指す（firmlink）
+        denied, target = self._denied_tree()
+        variant = "/System/Volumes/Data" + os.path.realpath(target)
+        if not os.path.exists(variant):
+            self.skipTest("firmlink の無い環境")
+        self.assertFalse(relay.is_allowed(variant, denied_dirs=[denied]))
 
 class UploadCommandTest(unittest.TestCase):
     def test_転送先は自分だけが読める権限で作る(self):

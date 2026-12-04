@@ -19,7 +19,6 @@ import subprocess
 import sys
 import termios
 import tty
-import unicodedata
 
 PASTE_START = b"\x1b[200~"
 PASTE_END = b"\x1b[201~"
@@ -39,22 +38,32 @@ PATH_RE = re.compile(r"""'(/[^']+)'|"(/[^"]+)"|((?:~|/)(?:\\.|[^\s\\'"])+)""")
 _DENIED_DIRS = [os.path.expanduser("~/Library")]
 
 
-def _canonical(path):
-    # macOS のファイルシステムは大文字小文字を区別せず、ファイル名を NFD で持つことがあるので、
-    # 文字列で比べる前に NFC と casefold で揃える（~/library/keychains で判定をすり抜けないため）。
-    return unicodedata.normalize("NFC", path).casefold()
+def _is_within(path, directory):
+    # パスの文字列ではなくファイルシステム上の実体（st_dev, st_ino）で比べる理由: macOS では大文字小文字の違い・
+    # NFD のファイル名・/System/Volumes/Data 経由（firmlink）でも同じ場所を指せ、文字列比較ではすり抜けられるため。
+    try:
+        target = os.stat(directory)
+    except OSError:
+        return False
+    p = path
+    while True:
+        try:
+            st = os.stat(p)
+            if (st.st_dev, st.st_ino) == (target.st_dev, target.st_ino):
+                return True
+        except OSError:
+            pass
+        parent = os.path.dirname(p)
+        if parent == p:
+            return False
+        p = parent
 
 
-def is_allowed(path):
+def is_allowed(path, denied_dirs=None):
     real = os.path.realpath(path)
     if any(part.startswith(".") for part in real.split(os.sep) if part not in ("", ".", "..")):
         return False
-    canon = _canonical(real)
-    for d in _DENIED_DIRS:
-        denied = _canonical(os.path.realpath(d))
-        if canon == denied or canon.startswith(denied + os.sep):
-            return False
-    return True
+    return not any(_is_within(real, d) for d in (_DENIED_DIRS if denied_dirs is None else denied_dirs))
 
 
 def upload_command(rel):
