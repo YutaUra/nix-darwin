@@ -6,6 +6,7 @@
     ./git.nix
     ./ghostty.nix
     ./claude-code.nix
+    ./ghq.nix
     ./direnv.nix
     ./lazygit.nix
     ./herdr.nix
