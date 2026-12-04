@@ -9,12 +9,16 @@ assert() { if eval "$2"; then echo "ok   - $1"; else echo "FAIL - $1"; fail=1; f
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/shots"
-cat >"$tmp/bin/pbcopy" <<EOF
+# 実機の pbcopy は、ロケールが UTF-8 でないと日本語を含む入力を受け付けず、空の内容を書き込む。
+# 代役もそれに合わせる（LANG を渡さない launchd から起動したときに、実機で起きた）。
+cat >"$tmp/bin/pbcopy" <<'EOF'
 #!/usr/bin/env bash
-cat >"$tmp/clipboard"
-echo x >>"$tmp/copies"
+locale="${LC_ALL:-${LC_CTYPE:-${LANG:-}}}"
+if [[ "$locale" == *UTF-8* ]]; then cat >"$PBCOPY_OUT"; else cat >/dev/null; : >"$PBCOPY_OUT"; fi
+echo x >>"$PBCOPY_COUNT"
 EOF
 chmod +x "$tmp/bin/pbcopy"
+export PBCOPY_OUT="$tmp/clipboard" PBCOPY_COUNT="$tmp/copies"
 run() { PATH="$tmp/bin:$PATH" bash "$script" "$tmp/shots" "$tmp/state"; }
 
 run
@@ -33,5 +37,12 @@ assert "同じ画像なら 2 回目はクリップボードを書き換えない
 touch -t 202612042150 "$tmp/shots/next.png"
 run
 assert "新しい画像ができたら、そのパスに書き換える" '[ "$(cat "$tmp/clipboard")" = "$tmp/shots/next.png" ]'
+
+# launchd は LANG を渡さない。実機ではロケールが無いと pbcopy に空の内容が書き込まれた。
+rm -f "$tmp/state" "$tmp/clipboard"
+touch -t 202612042200 "$tmp/shots/スクリーンショット 2026-12-04 22.00.00.png"
+env -i PATH="$tmp/bin:/usr/bin:/bin" PBCOPY_OUT="$tmp/clipboard" PBCOPY_COUNT="$tmp/copies" "$(command -v bash)" "$script" "$tmp/shots" "$tmp/state"
+assert "LANG が無い環境（launchd）でも、空白だけをエスケープした UTF-8 のパスを入れる" \
+  '[ "$(cat "$tmp/clipboard")" = "$tmp/shots/スクリーンショット\\ 2026-12-04\\ 22.00.00.png" ]'
 
 exit $fail
