@@ -3,14 +3,7 @@ let
   gwsSkills = import ../../pkgs/gws-skills.nix { inherit (pkgs) lib fetchFromGitHub; };
   yutauraRules = import ../../pkgs/yutaura-rules.nix { inherit (pkgs) lib fetchFromGitHub; };
 
-  # buildNpmPackage を使わない理由:
-  # v0.1.1 で頻繁に更新され、alpha 版 playwright 依存で npmDepsHash 維持コストが高い。
-  playwright-cli = pkgs.writeShellScriptBin "playwright-cli" ''
-    # node を PATH にも入れる理由: npx と @playwright/cli は #!/usr/bin/env node で node を探すため、
-    # node を絶対パスで起動するだけでは、node が PATH に無い環境（NixOS の linux-pc）で失敗する。
-    export PATH=${pkgs.nodejs}/bin:$PATH
-    exec ${pkgs.lib.getExe pkgs.nodejs} ${pkgs.lib.getExe' pkgs.nodejs "npx"} --yes @playwright/cli@latest "$@"
-  '';
+  playwright-cli = pkgs.callPackage ../../pkgs/playwright-cli.nix { };
 
   # ~/.claude へコピーせず nix store の実行ファイルとして持つ理由:
   # 公式サンプルは cp + chmod +x を案内しているが、それだと更新が手作業になる。
