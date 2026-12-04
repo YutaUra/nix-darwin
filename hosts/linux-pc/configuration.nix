@@ -89,7 +89,7 @@ in
   users.users.${user} = {
     isNormalUser = true;
     description = "YutaUra";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [ "networkmanager" "wheel" "docker" ];
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEw9Sk+tw+buJpNfeIi//+u6n/H8GAd9AwzI/QyaxrA0"
@@ -99,6 +99,16 @@ in
     #  thunderbird
     ];
   };
+
+  # rootless Docker にしない理由: ソケットが /run/user/<uid>/docker.sock に移り、
+  # compose で /var/run/docker.sock を固定パスでマウントする構成が合わなくなるうえ、
+  # コンテナから host.docker.internal 経由でホストの開発サーバーに届かない（host loopback 無効が既定）ため。
+  # Mac のように colima の VM を挟まないのは、Linux ならホストで直接動かせるため。
+  # docker グループは root と同等で、sudo の Touch ID 承認を迂回できる。それでも受け入れる理由:
+  # gh のトークンや .env.local などの重要な秘密はもともとユーザー権限で読め、
+  # rootful で新たに届くのは監視用の秘密とシステム設定だけだから。
+  # 他人のコードを動かす self-hosted runner には、この dockerd を渡さない。
+  virtualisation.docker.enable = true;
 
   # ログインシェルを zsh にするには、システム側でも有効にして /etc/shells に登録する必要がある。
   programs.zsh.enable = true;
