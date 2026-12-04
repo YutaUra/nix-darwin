@@ -19,6 +19,8 @@
   programs.gh = {
     enable = true;
     settings.git_protocol = "https";
+    # SSH の中には開けるブラウザが無く、xdg-open が候補を順に試して失敗するため、URL を表示するだけにする。
+    settings.browser = "echo";
   };
 
   home.packages = [
