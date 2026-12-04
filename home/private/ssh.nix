@@ -30,6 +30,23 @@
   home.file.".ssh/linux-pc-sudo.pub".text =
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtvBM6f9/Fw+uqY5oqTazpv2Y070HZtP201Chw4BjYF linux-pc sudo\n";
 
+  # herdr の保存済みマシン（herdr machine add で登録するもの）に linux-pc を宣言的に置く。
+  # Mac の herdr から linux-pc の herdr サーバーにつなぐと、エージェントの完了音を Mac で鳴らせる
+  # （音は画面を出しているクライアント側で鳴るため、ssh 先で herdr を起動すると Mac では鳴らない）。
+  # herdr machine add を使わない理由: 登録時に ID がランダムに作られ、マシンごとに設定が食い違うため。
+  # read-only の symlink なので herdr の machine rename / disable / remove は拒否される。変更はここで行う。
+  home.file.".local/state/herdr/client/endpoints.json".text = builtins.toJSON {
+    version = 1;
+    ssh = [{
+      # 32 桁の 16 進数なら何でもよい。"linux-pc" の ASCII を 0 で埋めた固定値。
+      id = "6c696e75782d70630000000000000001";
+      label = "linux-pc";
+      target = "linux-pc";
+      session = "default";
+      enabled = true;
+    }];
+  };
+
   # linux-pc への対話的な ssh だけ、貼り付けた Mac のファイルを転送してパスを置き換えるラッパーを通す。
   # ssh の設定ではなく zsh の関数にする理由: ProxyCommand などでは利用者のキー入力（貼り付け）に触れないため。
   # コマンド付きの実行や他の接続先は、端末の入力を書き換えてはいけないので普通の ssh のまま。
