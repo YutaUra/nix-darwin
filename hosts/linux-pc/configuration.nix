@@ -390,6 +390,34 @@
   # Grafana を tailnet 内に HTTPS（https://linux-pc.<tailnet>.ts.net）で公開する。
   # services.tailscale.serve を使わない理由: あれは tag 付きノード向けの Tailscale Services
   # （svc:）用で、このノード自身のホスト名で公開する通常の tailscale serve とは別物のため。
+  # Claude Code（playwright-cli）が操作している Agent 用ブラウザを、iPhone などから見て
+  # ログインなどを人が引き取れるようにする、playwright-cli 標準のダッシュボード。
+  # 仮想画面 + VNC にしない理由: ダッシュボードは CDP の screencast で headless のままでも
+  # 画面を映して操作を受け付けるため、Xvfb や VNC を常駐させなくて済む。
+  systemd.services.playwright-dashboard = {
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      User = "yutaura";
+      WorkingDirectory = "/home/yutaura";
+      # playwright-cli は home-manager の claude-code.nix で入る node 付きのラッパーを使う。
+      # --host を付ける理由: 既定の localhost は [::1] だけで待ち受け、tailscale serve の転送先と揃わないため。
+      ExecStart = "/etc/profiles/per-user/yutaura/bin/playwright-cli show --port 9323 --host 127.0.0.1";
+      Restart = "always";
+      RestartSec = 10;
+    };
+  };
+  systemd.services.tailscale-serve-playwright-dashboard = {
+    after = [ "tailscaled.service" "playwright-dashboard.service" ];
+    wants = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.tailscale}/bin/tailscale serve --bg --https=8443 http://127.0.0.1:9323";
+    };
+  };
   systemd.services.tailscale-serve-grafana = {
     after = [ "tailscaled.service" "grafana.service" ];
     wants = [ "tailscaled.service" ];
