@@ -3,6 +3,9 @@
 # launchd の WatchPaths は 1 回の撮影で何度も起動する（隠しファイルへの書き出し → 名前の変更）ため、
 # 最後に入れたパスを状態ファイルに覚えておき、新しい画像のときだけクリップボードを書き換える。
 set -euo pipefail
+# launchd は LANG を渡さず、ロケールが無いと printf %q が日本語のパスを UTF-8 として扱えず、
+# pbcopy に空の内容が書き込まれるため、起動元に関係なく UTF-8 にする。
+export LC_ALL=en_US.UTF-8
 
 dir="$1"
 state="$2"
