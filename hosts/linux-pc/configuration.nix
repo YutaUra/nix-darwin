@@ -11,6 +11,8 @@ let
   userProfile = config.home-manager.users.${user}.home.profileDirectory;
   tailnetDomain = "tailac853a.ts.net";
   tailscaleExe = pkgs.lib.getExe config.services.tailscale.package;
+  # datasource の provisioning で uid を指定していないため、Grafana が名前から作った値。
+  grafanaPrometheusUid = "PBFA97CFB590B2093";
 in
 {
   imports =
@@ -276,6 +278,47 @@ in
               hash = "sha256-5Y3cXcU11MkB+U2pZIvD49Wue2946Y4YW86LKJlhzqM=";
             };
           }
+          {
+            name = "claude-code.json";
+            path =
+              let
+                ds = { type = "prometheus"; uid = grafanaPrometheusUid; };
+                target = expr: legendFormat: { datasource = ds; inherit expr legendFormat; refId = "A"; };
+                stat = id: title: x: expr: extra: {
+                  inherit id title;
+                  type = "stat";
+                  datasource = ds;
+                  gridPos = { h = 4; w = 8; inherit x; y = 0; };
+                  targets = [ (target expr "") ];
+                } // extra;
+                series = id: title: y: expr: unit: {
+                  inherit id title;
+                  type = "timeseries";
+                  datasource = ds;
+                  gridPos = { h = 9; w = 24; x = 0; inherit y; };
+                  targets = [ (target expr "{{kind}} / {{project}}") ];
+                  fieldConfig.defaults.unit = unit;
+                };
+              in
+              pkgs.writeText "claude-code.json" (builtins.toJSON {
+                uid = "claude-code";
+                title = "Claude Code (linux-pc)";
+                schemaVersion = 39;
+                refresh = "30s";
+                time = { from = "now-24h"; to = "now"; };
+                panels = [
+                  (stat 1 "remote-control" 0 "claude_code_remote_control_up" {
+                    fieldConfig.defaults.mappings = [
+                      { type = "value"; options = { "0" = { text = "停止"; color = "red"; }; "1" = { text = "動作中"; color = "green"; }; }; }
+                    ];
+                  })
+                  (stat 2 "セッション数" 8 "sum(claude_code_sessions)" { })
+                  (stat 3 "セッションのメモリ" 16 "sum(claude_code_memory_bytes)" { fieldConfig.defaults.unit = "bytes"; })
+                  (series 4 "セッション数（種類 / プロジェクト）" 4 "sum by (kind, project) (claude_code_sessions)" "short")
+                  (series 5 "メモリ（種類 / プロジェクト）" 13 "sum by (kind, project) (claude_code_memory_bytes)" "bytes")
+                ];
+              });
+          }
         ];
       }
     ];
@@ -311,8 +354,6 @@ in
       };
       rules.settings =
         let
-          # datasource の provisioning で uid を指定していないため、Grafana が名前から作った値。
-          prometheusUid = "PBFA97CFB590B2093";
           # 通知文で $values ではなく .Values を使う理由: Grafana は provisioning の読み込み時に
           # $名前 を環境変数として展開するため、$values が空文字に置き換わってしまう。
           mkRule =
@@ -327,7 +368,7 @@ in
                 {
                   refId = "A";
                   relativeTimeRange = { from = 600; to = 0; };
-                  datasourceUid = prometheusUid;
+                  datasourceUid = grafanaPrometheusUid;
                   model = { refId = "A"; inherit expr; instant = true; };
                 }
                 {
@@ -396,6 +437,16 @@ in
                   threshold = 1;
                   pendingFor = "5m";
                   summary = "Prometheus が node_exporter から値を取れていない（監視が止まっている）";
+                  noDataState = "Alerting";
+                })
+                (mkRule {
+                  uid = "linux-pc-claude-remote-control-down";
+                  title = "claude remote-control が止まっている";
+                  expr = "claude_code_remote_control_up";
+                  op = "lt";
+                  threshold = 1;
+                  pendingFor = "5m";
+                  summary = "claude-remote-control-personal が 5 分以上動いていない（claude.ai/code やアプリから personal のセッションを始められない）";
                   noDataState = "Alerting";
                 })
               ];
