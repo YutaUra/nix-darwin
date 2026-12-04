@@ -115,6 +115,29 @@
   };
 
   services.tailscale.enable = true;
+
+  # PC ごと落ちた・ネットワークから外れたことは PC の中からは通知できないので、
+  # healthchecks.io に 1 分ごとに ping し、途絶えたら向こうから Slack に通知させる。
+  # Ping URL は知っていれば誰でも「生きている」と偽れるため、公開リポジトリに置かず PC 上のファイルから読む。
+  systemd.services.healthcheck-ping = {
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      DynamicUser = true;
+      LoadCredential = "ping-url:/var/lib/healthcheck/ping-url";
+    };
+    script = ''
+      ${pkgs.curl}/bin/curl -fsS -m 10 --retry 3 -o /dev/null "$(cat "$CREDENTIALS_DIRECTORY/ping-url")"
+    '';
+  };
+  systemd.timers.healthcheck-ping = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "1min";
+      OnUnitActiveSec = "1min";
+    };
+  };
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
   services.xserver.desktopManager.xfce.enable = true;
