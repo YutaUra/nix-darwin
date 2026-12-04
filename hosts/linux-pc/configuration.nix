@@ -125,6 +125,10 @@ in
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
+  # Mac の Ghostty は TERM=xterm-ghostty で接続してくる。Ghostty のシェル統合の ssh ラッパーを通らない接続
+  # （スクリプトや他のクライアントから入ったとき）でも zsh が画面を描けるよう、terminfo を入れておく。
+  environment.systemPackages = [ pkgs.ghostty.terminfo ];
+
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).
   # environment.systemPackages = with pkgs; [
