@@ -15,5 +15,8 @@
   home.packages = [
     pkgs.vim
     pkgs.claude-code
+    # Claude Code のプラグイン（security-guidance など）の hook が python3 を PATH から呼ぶため。
+    # Mac は macOS 標準の python3 で足りているが、NixOS には入っていない。
+    pkgs.python3
   ];
 }
