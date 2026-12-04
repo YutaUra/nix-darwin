@@ -13,6 +13,11 @@
   # Use the systemd-boot EFI boot loader.
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+  # 起動メニューと /boot に残す世代数。古い世代は nix.gc が消すが、/boot（1GB）は
+  # カーネル更新のたびに埋まっていくので、こちらでも上限を置く。
+  boot.loader.systemd-boot.configurationLimit = 20;
+  # 起動メニューでカーネル引数を書き換えられると init=/bin/sh で root が取れるため塞ぐ。
+  boot.loader.systemd-boot.editor = false;
 
   networking.hostName = "linux-pc"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
