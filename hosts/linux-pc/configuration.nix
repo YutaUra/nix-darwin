@@ -154,14 +154,26 @@
     ];
   };
 
-  # 3000 番は LAN に開けず、Tailscale 経由でだけ届く（tailscale0 は trustedInterfaces）。
   services.grafana = {
     enable = true;
     settings = {
       server = {
-        http_addr = "0.0.0.0";
+        # 0.0.0.0 にしない理由: tailnet から 3000 番に直接届くと、下の auth.proxy が信頼する
+        # Tailscale-User-Login ヘッダーを偽って誰にでもなりすませるため。tailscale serve 経由だけにする。
+        http_addr = "127.0.0.1";
         http_port = 3000;
+        root_url = "https://linux-pc.tailac853a.ts.net/";
       };
+      "auth.proxy" = {
+        enabled = true;
+        header_name = "Tailscale-User-Login";
+        header_property = "username";
+        auto_sign_up = true;
+        whitelist = "127.0.0.1";
+      };
+      # tailnet には自分の端末しか参加していないため、自動で作るユーザーを Admin にする。
+      # tailnet を他人と共有するときは Viewer に戻す。
+      users.auto_assign_org_role = "Admin";
       # secret_key を直接書かない理由: このリポジトリは公開されているため。
       # 初回起動前に下の grafana-secret-key が PC 上で生成したファイルを読ませる。
       security.secret_key = "$__file{/var/lib/grafana/secret-key}";
