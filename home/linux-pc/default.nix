@@ -25,6 +25,17 @@
     settings.browser = "echo";
   };
 
+  # herdr はペインの SSH_AUTH_SOCK に固定のリンク（herdr.sock.agent）を渡すが、リンクの向き先は
+  # herdr サーバーを起動した SSH のソケットのままで、SSH を張り直して attach しても更新されない。
+  # 古いソケットを指すと pam_ssh_agent_auth が鍵に届かず、sudo の Touch ID が出なくなる。
+  # ログインのたびに張り直す。エージェントを転送しない接続（iPhone の Moshi など）では
+  # 張り替えず、直前の Mac の接続のソケットを残す。
+  programs.zsh.initContent = ''
+    if [[ -n $SSH_CONNECTION && -S $SSH_AUTH_SOCK && $SSH_AUTH_SOCK != */herdr.sock.agent && -d $HOME/.config/herdr ]]; then
+      ln -sfn "$SSH_AUTH_SOCK" "$HOME/.config/herdr/herdr.sock.agent"
+    fi
+  '';
+
   home.packages = [
     pkgs.vim
     pkgs.claude-code
