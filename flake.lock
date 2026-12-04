@@ -94,6 +94,27 @@
         "type": "github"
       }
     },
+    "home-manager-nixos": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-nixos"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796054176,
+        "narHash": "sha256-x/SIRUpSU0EhjeubHPUexVVUCHiPXn2sgLF+W106x8M=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "8427ce843886296bcba163ed3c6ed4368a676362",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "release-26.05",
+        "repo": "home-manager",
+        "type": "github"
+      }
+    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -187,6 +208,7 @@
         "herdr": "herdr",
         "herdr-plugin-hunk": "herdr-plugin-hunk",
         "home-manager": "home-manager",
+        "home-manager-nixos": "home-manager-nixos",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs",
