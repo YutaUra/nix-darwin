@@ -133,6 +133,12 @@
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
+  security.pam.sshAgentAuth = {
+    enable = true;
+    authorizedKeysFiles = [ "/etc/ssh/authorized_keys.d/%u" ];
+  };
+  security.pam.services.sudo.sshAgentAuth = true;
+
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
   # networking.firewall.allowedUDPPorts = [ ... ];
