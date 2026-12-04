@@ -183,6 +183,32 @@
   security.pam.services.sudo.sshAgentAuth = true;
 
   services.prometheus.exporters.node.enable = true;
+
+  # Claude Code のセッション数（対話 / remote-control 経由 / print）と使用メモリを、
+  # node_exporter の textfile collector 経由で Prometheus に出す。
+  services.prometheus.exporters.node = {
+    enabledCollectors = [ "textfile" ];
+    extraFlags = [ "--collector.textfile.directory=/var/lib/node-exporter-textfile" ];
+  };
+  systemd.tmpfiles.rules = [ "d /var/lib/node-exporter-textfile 0755 root root -" ];
+  systemd.services.claude-session-metrics = {
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.writeShellApplication {
+        name = "claude-session-metrics";
+        runtimeInputs = [ pkgs.procps pkgs.gawk pkgs.coreutils pkgs.getent ];
+        text = builtins.readFile ./claude-session-metrics.sh;
+      }}/bin/claude-session-metrics /var/lib/node-exporter-textfile/claude_code.prom";
+    };
+  };
+  systemd.timers.claude-session-metrics = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitActiveSec = "15s";
+      AccuracySec = "1s";
+    };
+  };
   services.prometheus = {
     enable = true;
     retentionTime = "30d";
