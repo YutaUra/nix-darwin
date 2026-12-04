@@ -39,6 +39,9 @@
     # github-runner だけ旧 rev に固定する理由: b758f16 以降は依存の swift-collections 1.7.6 が
     # darwin で headerpad 不足により落ち、Hydra にもキャッシュが無い。nixpkgs 側が直ったら削除する。
     nixpkgs-github-runner.url = "github:NixOS/nixpkgs/1c872b8c508bbbfebc1b0b74777ff391ce0a574c";
+    # 自宅 Linux PC 用。Mac の nixpkgs（unstable）と分ける理由: 24 時間動かす機械なので、
+    # 毎週の flake.lock 更新でシステムごと unstable に追従させず、安定版の更新だけを受ける。
+    nixpkgs-nixos.url = "github:NixOS/nixpkgs/nixos-26.05";
   };
 
   outputs = inputs@{ self, nixpkgs, nix-darwin, home-manager, nix-homebrew, ... }:
@@ -152,6 +155,10 @@
         hostname = "recruit";
         username = "01051961";
         profile = "recruit";
+      };
+
+      nixosConfigurations."linux-pc" = inputs.nixpkgs-nixos.lib.nixosSystem {
+        modules = [ ./hosts/linux-pc/configuration.nix ];
       };
 
       homeConfigurations."qall-k8s" = home-manager.lib.homeManagerConfiguration {
