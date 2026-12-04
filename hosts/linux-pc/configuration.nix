@@ -109,6 +109,11 @@ in
   # rootful で新たに届くのは監視用の秘密とシステム設定だけだから。
   # 他人のコードを動かす self-hosted runner には、この dockerd を渡さない。
   virtualisation.docker.enable = true;
+  # compose の ports: "5432:5432" のように IP を省いた公開を、既定で localhost だけにする。
+  # NixOS の firewall で塞がない理由: Docker は iptables に自前のルールを先に差し込むため、
+  # 公開したポートは networking.firewall を素通りして LAN（Wi-Fi）から届いてしまう。
+  # 他の機器から使いたいポートは、compose 側で "100.x.y.z:5432:5432" のように IP を明示して開く。
+  virtualisation.docker.daemon.settings.ip = "127.0.0.1";
 
   # corepack が落とす pnpm 12 の pnpm-native など、一般的な Linux 向けに動的リンクされた
   # バイナリを動かすため。npm で配られる oxlint や turbo のようなネイティブバイナリも同じ。
