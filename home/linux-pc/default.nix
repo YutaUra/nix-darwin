@@ -37,10 +37,10 @@
     pkgs.fd
     pkgs.ripgrep
     # devShell が node だけを持ち、pnpm は packageManager の版を corepack で入れる前提のリポジトリがある。
-    # devShell の外でも node と pnpm を使えるよう、Mac と同じ組み合わせにする。
-    pkgs.nodejs_22
-    # priority = 0: nodejs_22 も corepack を同梱しており、bin が衝突するため単体の corepack を優先する。
-    # doInstallCheck = false: Mac と同じく upstream の Disable.test.ts が失敗するため。
-    (pkgs.corepack.overrideAttrs (old: { doInstallCheck = false; meta = old.meta // { priority = 0; }; }))
+    # devShell の外でも node と pnpm を使えるようにする。
+    # Mac の nodejs_22 に合わせない理由: 22 は 2027-04 に EOL で、26 が Active LTS のため。
+    # 26 は corepack を同梱しなくなったので、単体の corepack を入れる（Mac の priority の上書きは不要）。
+    pkgs.nodejs_26
+    pkgs.corepack
   ];
 }
