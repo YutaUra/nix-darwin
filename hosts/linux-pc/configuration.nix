@@ -154,6 +154,41 @@
     ];
   };
 
+  # 3000 番は LAN に開けず、Tailscale 経由でだけ届く（tailscale0 は trustedInterfaces）。
+  services.grafana = {
+    enable = true;
+    settings = {
+      server = {
+        http_addr = "0.0.0.0";
+        http_port = 3000;
+      };
+      # secret_key を直接書かない理由: このリポジトリは公開されているため。
+      # 初回起動前に下の grafana-secret-key が PC 上で生成したファイルを読ませる。
+      security.secret_key = "$__file{/var/lib/grafana/secret-key}";
+    };
+    provision.datasources.settings.datasources = [
+      {
+        name = "Prometheus";
+        type = "prometheus";
+        url = "http://127.0.0.1:${toString config.services.prometheus.port}";
+        isDefault = true;
+      }
+    ];
+  };
+  systemd.services.grafana-secret-key = {
+    wantedBy = [ "grafana.service" ];
+    before = [ "grafana.service" ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      f=/var/lib/grafana/secret-key
+      if [ ! -s "$f" ]; then
+        install -d -o grafana -g grafana -m 700 /var/lib/grafana
+        (umask 077; ${pkgs.openssl}/bin/openssl rand -hex 32 > "$f")
+        chown grafana:grafana "$f"
+      fi
+    '';
+  };
+
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
   # networking.firewall.allowedUDPPorts = [ ... ];
