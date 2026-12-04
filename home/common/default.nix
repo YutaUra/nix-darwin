@@ -7,6 +7,7 @@
     ./ghostty.nix
     ./claude-code.nix
     ./ghq.nix
+    ./screenshot.nix
     ./direnv.nix
     ./lazygit.nix
     ./herdr.nix
