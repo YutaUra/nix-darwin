@@ -405,8 +405,10 @@
       User = "yutaura";
       WorkingDirectory = "/home/yutaura";
       # playwright-cli は home-manager の claude-code.nix で入る node 付きのラッパーを使う。
-      # --host を付ける理由: 既定の localhost は [::1] だけで待ち受け、tailscale serve の転送先と揃わないため。
-      ExecStart = "/etc/profiles/per-user/yutaura/bin/playwright-cli show --port 9323 --host 127.0.0.1";
+      # 127.0.0.1 にしない理由: ループバックで待ち受けると DNS rebinding 対策で Host が localhost 以外の
+      # リクエストを 403 にし、tailscale serve 経由（Host: linux-pc.<tailnet>.ts.net）で開けないため。
+      # 0.0.0.0 でも 9323 番はファイアウォールで LAN に開けておらず、届くのは tailnet（tailscale0）からだけ。
+      ExecStart = "/etc/profiles/per-user/yutaura/bin/playwright-cli show --port 9323 --host 0.0.0.0";
       Restart = "always";
       RestartSec = 10;
     };
