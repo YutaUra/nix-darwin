@@ -432,7 +432,7 @@
     serviceConfig = {
       User = "yutaura";
       WorkingDirectory = "/home/yutaura/work/github.com/YutaUra/personal";
-      ExecStart = "/etc/profiles/per-user/yutaura/bin/claude remote-control --spawn=same-dir --name personal";
+      ExecStart = "${pkgs.lib.getExe pkgs.claude-code} remote-control --spawn=same-dir --name personal";
       Restart = "always";
       RestartSec = 10;
     };
