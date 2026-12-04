@@ -26,6 +26,9 @@
       # App Store 版ではなく standalone 版（cask 名は tailscale から tailscale-app に改称済み）を使う理由:
       # standalone 版は sandbox 制約が無く tailscale CLI をそのまま叩けて開発用途に適するため。
       "tailscale-app"
+
+      # 自宅 Linux PC（linux-pc）に RDP で入るためのクライアント
+      "windows-app"
     ];
   };
 }
