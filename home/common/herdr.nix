@@ -1,4 +1,4 @@
-{ pkgs, lib, config, herdr-plugin-hunk, herdr-src, ... }:
+{ pkgs, lib, config, herdr-src, ... }:
 let
   # プラグイン実体は nix store のパスとして link する。
   # store パスにする理由: 登録される実体が現在の home generation の内容に固定され、
@@ -6,11 +6,6 @@ let
   # nix 式で扱えるため。
   worktreeIncludePlugin = ./herdr-plugins/worktree-include;
   claudeTasksPlugin = ./herdr-plugins/claude-tasks;
-
-  # hunk プラグインは flake input（flake=false のソースツリー）として取り込む。
-  # in-repo の worktree-include と違いリモート由来なので、実体は flake.lock で
-  # バージョン固定された store パスになる。
-  hunkPlugin = herdr-plugin-hunk;
 
   # herdr の native agent session restore 用 Claude Code hook。
   # `herdr integration install claude` を使わない理由: settings.json は nix store への
@@ -80,17 +75,6 @@ in
         if [ -S "$HOME/.config/herdr/herdr.sock" ]; then
           ${pkgs.herdr}/bin/herdr plugin link "${claudeTasksPlugin}" > /dev/null 2>&1 \
             || echo "warning: herdr plugin link (claude-tasks) に失敗しました（herdr server 未起動の可能性）" >&2
-        fi
-      '';
-
-    # hunk プラグインも同じ方式（socket ゲート付き best-effort な link）で登録する。
-    # link は plugin id 単位で冪等に置換されるため、毎回の switch で実行して安全。
-    # 実行には python3（macOS 標準）と hunk（bun 経由: bunx hunkdiff）が PATH に必要。
-    home.activation.linkHerdrHunk =
-      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        if [ -S "$HOME/.config/herdr/herdr.sock" ]; then
-          ${pkgs.herdr}/bin/herdr plugin link "${hunkPlugin}" > /dev/null 2>&1 \
-            || echo "warning: herdr plugin link (hunk) に失敗しました（herdr server 未起動の可能性）" >&2
         fi
       '';
   };
