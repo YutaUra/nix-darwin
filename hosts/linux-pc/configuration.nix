@@ -140,6 +140,19 @@
   security.pam.services.sudo.sshAgentAuth = true;
 
   services.prometheus.exporters.node.enable = true;
+  services.prometheus = {
+    enable = true;
+    retentionTime = "30d";
+    globalConfig.scrape_interval = "15s";
+    scrapeConfigs = [
+      {
+        job_name = "node";
+        static_configs = [
+          { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }
+        ];
+      }
+    ];
+  };
 
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
