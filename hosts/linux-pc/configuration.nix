@@ -225,7 +225,11 @@ in
     enabledCollectors = [ "textfile" ];
     extraFlags = [ "--collector.textfile.directory=/var/lib/node-exporter-textfile" ];
   };
-  systemd.tmpfiles.rules = [ "d /var/lib/node-exporter-textfile 0755 root root -" ];
+  systemd.tmpfiles.rules = [
+    "d /var/lib/node-exporter-textfile 0755 root root -"
+    # Mac の ssh-paste-relay が貼り付けのたびに転送してくるファイル。置き場が膨らみ続けないよう 7 日で消す。
+    "e ${home}/.cache/ssh-paste - - - 7d"
+  ];
   systemd.services.claude-session-metrics = {
     serviceConfig = {
       Type = "oneshot";
