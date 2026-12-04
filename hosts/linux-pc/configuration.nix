@@ -4,6 +4,14 @@
 
 { config, pkgs, ... }:
 
+let
+  user = "yutaura";
+  home = config.users.users.${user}.home;
+  # ログインシェルと同じく、systemd のサービスからもユーザーのコマンド（home-manager で入れたもの）を使うため。
+  userProfile = config.home-manager.users.${user}.home.profileDirectory;
+  tailnetDomain = "tailac853a.ts.net";
+  tailscaleExe = pkgs.lib.getExe config.services.tailscale.package;
+in
 {
   imports =
     [ # Include the results of the hardware scan.
@@ -76,7 +84,7 @@
   # services.libinput.enable = true;
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users."yutaura" = {
+  users.users.${user} = {
     isNormalUser = true;
     description = "YutaUra";
     extraGroups = [ "networkmanager" "wheel" ];
@@ -231,7 +239,7 @@
         # Tailscale-User-Login ヘッダーを偽って誰にでもなりすませるため。tailscale serve 経由だけにする。
         http_addr = "127.0.0.1";
         http_port = 3000;
-        root_url = "https://linux-pc.tailac853a.ts.net/";
+        root_url = "https://${config.networking.hostName}.${tailnetDomain}/";
       };
       "auth.proxy" = {
         enabled = true;
@@ -425,13 +433,13 @@
   # 初回の確認（フォルダの信頼・Remote Control の有効化・spawn mode）は一度手で起動して ~/.claude.json に記録済み。
   systemd.services.claude-remote-control-personal = {
     # セッションから git / gh / playwright-cli / bun などを使えるよう、ログインシェルと同じ PATH にする。
-    path = [ "/run/current-system/sw" "/etc/profiles/per-user/yutaura" ];
+    path = [ "/run/current-system/sw" userProfile ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      User = "yutaura";
-      WorkingDirectory = "/home/yutaura/work/github.com/YutaUra/personal";
+      User = user;
+      WorkingDirectory = "${home}/work/github.com/YutaUra/personal";
       ExecStart = "${pkgs.lib.getExe pkgs.claude-code} remote-control --spawn=same-dir --name personal";
       Restart = "always";
       RestartSec = 10;
@@ -440,18 +448,18 @@
   systemd.services.playwright-dashboard = {
     # systemd のサービスは PATH が最小限で、npx が中で起動する sh が見つからず落ちるため、
     # ログインシェルと同じくシステムとユーザーのプロファイルを PATH に入れる。
-    path = [ "/run/current-system/sw" "/etc/profiles/per-user/yutaura" ];
+    path = [ "/run/current-system/sw" userProfile ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      User = "yutaura";
-      WorkingDirectory = "/home/yutaura";
+      User = user;
+      WorkingDirectory = home;
       # playwright-cli は home-manager の claude-code.nix で入る node 付きのラッパーを使う。
       # 127.0.0.1 にしない理由: ループバックで待ち受けると DNS rebinding 対策で Host が localhost 以外の
       # リクエストを 403 にし、tailscale serve 経由（Host: linux-pc.<tailnet>.ts.net）で開けないため。
       # 0.0.0.0 でも 9323 番はファイアウォールで LAN に開けておらず、届くのは tailnet（tailscale0）からだけ。
-      ExecStart = "/etc/profiles/per-user/yutaura/bin/playwright-cli show --port 9323 --host 0.0.0.0";
+      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/playwright-cli.nix { })} show --port 9323 --host 0.0.0.0";
       Restart = "always";
       RestartSec = 10;
     };
@@ -463,7 +471,7 @@
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${pkgs.tailscale}/bin/tailscale serve --bg --https=8443 http://127.0.0.1:9323";
+      ExecStart = "${tailscaleExe} serve --bg --https=8443 http://127.0.0.1:9323";
     };
   };
   systemd.services.tailscale-serve-grafana = {
@@ -473,7 +481,7 @@
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${pkgs.tailscale}/bin/tailscale serve --bg --https=443 http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
+      ExecStart = "${tailscaleExe} serve --bg --https=443 http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
     };
   };
 
