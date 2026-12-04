@@ -11,7 +11,7 @@ linux-pc では node_exporter → Prometheus（15 秒ごと、30 日保存）→
 | 用途 | URL |
 | --- | --- |
 | Prometheus の HTTP API | `http://linux-pc:9090/api/v1/` |
-| Grafana（人が見る画面） | `http://linux-pc:3000`（ダッシュボード「Node Exporter Full」） |
+| Grafana（人が見る画面） | `https://linux-pc.tailac853a.ts.net`（Tailscale のアカウントで自動ログイン。ダッシュボード「Node Exporter Full」） |
 
 ## 問い合わせ方
 
