@@ -57,5 +57,7 @@
     # 26 は corepack を同梱しなくなったので、単体の corepack を入れる（Mac の priority の上書きは不要）。
     pkgs.nodejs_26
     pkgs.corepack
+    # iPhone の Moshi の Easy Pair（moshi-hook host setup）と、Claude Code の通知に使う。
+    (pkgs.callPackage ../../pkgs/moshi-hook.nix { })
   ];
 }
