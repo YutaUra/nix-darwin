@@ -42,6 +42,10 @@
     # 自宅 Linux PC 用。Mac の nixpkgs（unstable）と分ける理由: 24 時間動かす機械なので、
     # 毎週の flake.lock 更新でシステムごと unstable に追従させず、安定版の更新だけを受ける。
     nixpkgs-nixos.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # Mac 用の home-manager（master）ではなく、linux-pc の nixpkgs（nixos-26.05）に合わせた
+    # リリースブランチを使う。master と安定版 nixpkgs の組み合わせは、オプションの差で壊れることがあるため。
+    home-manager-nixos.url = "github:nix-community/home-manager/release-26.05";
+    home-manager-nixos.inputs.nixpkgs.follows = "nixpkgs-nixos";
   };
 
   outputs = inputs@{ self, nixpkgs, nix-darwin, home-manager, nix-homebrew, ... }:
@@ -158,7 +162,16 @@
       };
 
       nixosConfigurations."linux-pc" = inputs.nixpkgs-nixos.lib.nixosSystem {
-        modules = [ ./hosts/linux-pc/configuration.nix ];
+        modules = [
+          ./hosts/linux-pc/configuration.nix
+          inputs.home-manager-nixos.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "before-nix";
+            home-manager.users.yutaura = import ./home/linux-pc/default.nix;
+          }
+        ];
       };
 
       homeConfigurations."qall-k8s" = home-manager.lib.homeManagerConfiguration {
