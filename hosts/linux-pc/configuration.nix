@@ -205,6 +205,20 @@
     '';
   };
 
+  # Grafana を tailnet 内に HTTPS（https://linux-pc.<tailnet>.ts.net）で公開する。
+  # services.tailscale.serve を使わない理由: あれは tag 付きノード向けの Tailscale Services
+  # （svc:）用で、このノード自身のホスト名で公開する通常の tailscale serve とは別物のため。
+  systemd.services.tailscale-serve-grafana = {
+    after = [ "tailscaled.service" "grafana.service" ];
+    wants = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.tailscale}/bin/tailscale serve --bg --https=443 http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
+    };
+  };
+
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
   # networking.firewall.allowedUDPPorts = [ ... ];
