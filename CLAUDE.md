@@ -108,3 +108,4 @@ home-manager switch --flake .#qall-k8s
 ## 注意
 
 - 新規 .nix ファイル作成後は `git add` が必要（flake は Git 追跡ファイルのみ評価）
+- このリポジトリは **public**。仕事や個人のプロジェクトの名前（リポジトリ名・組織名・サービス名）は、コード・コメント・コミットメッセージ・PR に書かない。「compose を使うリポジトリ」「devShell が node だけを持つリポジトリ」のように、性質で一般化して書く。PR の本文の編集履歴や force push 前のコミットは GitHub に残り、後から消せないため
