@@ -94,6 +94,8 @@ in
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEw9Sk+tw+buJpNfeIi//+u6n/H8GAd9AwzI/QyaxrA0"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtvBM6f9/Fw+uqY5oqTazpv2Y070HZtP201Chw4BjYF"
+      # iPhone の Moshi アプリの鍵（Mac の ~/.ssh/authorized_keys の moshi と同じ）
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINXeyMU3MHQW+/K/xWWkb3bEkqm+Yv+1zxOpPmnS+Z0F"
     ];
     packages = with pkgs; [
     #  thunderbird
@@ -183,6 +185,13 @@ in
     };
   };
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
+  # iPhone の Moshi から mosh でつなぐ。openFirewall を切る理由: UDP 60000-61000 を LAN に開ける必要はなく、
+  # 届くのは信頼済みの tailscale0 経由だけでよいため。
+  programs.mosh = {
+    enable = true;
+    openFirewall = false;
+  };
 
   services.xserver.desktopManager.xfce.enable = true;
   services.xrdp = {
