@@ -163,6 +163,8 @@
 
       nixosConfigurations."linux-pc" = inputs.nixpkgs-nixos.lib.nixosSystem {
         modules = [
+          # nixos-26.05 の claude-code は古いので、Mac と同じく最新版に差し替える。
+          { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) ]; }
           ./hosts/linux-pc/configuration.nix
           inputs.home-manager-nixos.nixosModules.home-manager
           {
