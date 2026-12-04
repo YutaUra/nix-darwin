@@ -139,6 +139,8 @@
   };
   security.pam.services.sudo.sshAgentAuth = true;
 
+  services.prometheus.exporters.node.enable = true;
+
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
   # networking.firewall.allowedUDPPorts = [ ... ];
