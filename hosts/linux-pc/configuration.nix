@@ -155,6 +155,17 @@
   };
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+    persistent = true;
+  };
+  # auto-optimise-store（ビルドのたびに重複をまとめる）にしない理由: rebuild が遅くなるため。
+  nix.optimise = {
+    automatic = true;
+    dates = [ "weekly" ];
+  };
 
   security.pam.sshAgentAuth = {
     enable = true;
