@@ -283,6 +283,24 @@ in
       AccuracySec = "1s";
     };
   };
+  # コンテナごとの CPU・メモリ・ネットワークを Prometheus に出す。
+  # Docker 自身の metrics-addr を使わない理由: dockerd のエンジンの値だけで、コンテナごとの値が無いため。
+  services.cadvisor = {
+    enable = true;
+    # 既定の 8080 にしない理由: 開発サーバーがよく使う番号で、compose の公開ポートとぶつかる。
+    port = 9338;
+    extraOptions = [
+      "--docker_only=true"
+      # NixOS の dockerd は自前の containerd を起動していて、ソケットが既定の /run/containerd に無い。
+      # 指定しないと Docker の factory の登録に失敗し、コンテナ名やイメージが付かない cgroup の値しか取れない。
+      "--containerd=/run/docker/containerd/containerd.sock"
+      # 全ラベルを出さない理由: compose が付けるラベル（設定のハッシュや作業ディレクトリなど）まで
+      # 系列のラベルになり、保存する系列が増えるため。ダッシュボードで使う 2 つだけにする。
+      "--store_container_labels=false"
+      "--whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service"
+    ];
+  };
+
   services.prometheus = {
     enable = true;
     retentionTime = "30d";
@@ -292,6 +310,12 @@ in
         job_name = "node";
         static_configs = [
           { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }
+        ];
+      }
+      {
+        job_name = "cadvisor";
+        static_configs = [
+          { targets = [ "127.0.0.1:${toString config.services.cadvisor.port}" ]; }
         ];
       }
     ];
@@ -380,6 +404,102 @@ in
                   (stat 3 "セッションのメモリ" 16 "sum(claude_code_memory_bytes)" { fieldConfig.defaults.unit = "bytes"; })
                   (series 4 "セッション数（種類 / プロジェクト）" 4 "sum by (kind, project) (claude_code_sessions)" "short")
                   (series 5 "メモリ（種類 / プロジェクト）" 13 "sum by (kind, project) (claude_code_memory_bytes)" "bytes")
+                ];
+              });
+          }
+          {
+            name = "docker.json";
+            path =
+              let
+                ds = { type = "prometheus"; uid = grafanaPrometheusUid; };
+                # 名前の無い系列は Docker 以外の cgroup（ルートなど）なので除く。
+                sel = ''name!="",container_label_com_docker_compose_project=~"$project"'';
+                stat = id: title: x: expr: unit: {
+                  inherit id title;
+                  type = "stat";
+                  datasource = ds;
+                  gridPos = { h = 4; w = 6; inherit x; y = 0; };
+                  targets = [ { datasource = ds; inherit expr; refId = "A"; } ];
+                  fieldConfig.defaults.unit = unit;
+                };
+                series = id: title: x: y: expr: unit: {
+                  inherit id title;
+                  type = "timeseries";
+                  datasource = ds;
+                  gridPos = { h = 9; w = 12; inherit x y; };
+                  targets = [ { datasource = ds; inherit expr; legendFormat = "{{name}}"; refId = "A"; } ];
+                  fieldConfig.defaults.unit = unit;
+                };
+              in
+              pkgs.writeText "docker.json" (builtins.toJSON {
+                uid = "docker";
+                title = "Docker (linux-pc)";
+                schemaVersion = 39;
+                refresh = "30s";
+                time = { from = "now-6h"; to = "now"; };
+                templating.list = [
+                  {
+                    name = "project";
+                    label = "compose プロジェクト";
+                    type = "query";
+                    datasource = ds;
+                    query = { query = "label_values(container_start_time_seconds, container_label_com_docker_compose_project)"; refId = "project"; };
+                    refresh = 2;
+                    includeAll = true;
+                    multi = true;
+                    # compose 以外で起動したコンテナはラベルが空なので、All で空も含める。
+                    allValue = ".*";
+                    current = { text = [ "All" ]; value = [ "$__all" ]; };
+                  }
+                ];
+                panels = [
+                  (stat 1 "動いているコンテナ" 0 "count(container_start_time_seconds{${sel}}) or vector(0)" "short")
+                  (stat 2 "CPU（コア数）" 6 "sum(rate(container_cpu_usage_seconds_total{${sel}}[$__rate_interval]))" "short")
+                  (stat 3 "メモリ" 12 "sum(container_memory_working_set_bytes{${sel}})" "bytes")
+                  (stat 4 "OOM（24 時間）" 18 "sum(increase(container_oom_events_total{${sel}}[24h])) or vector(0)" "short")
+                  {
+                    id = 5;
+                    title = "コンテナ一覧";
+                    type = "table";
+                    datasource = ds;
+                    gridPos = { h = 8; w = 24; x = 0; y = 4; };
+                    targets = [
+                      {
+                        datasource = ds;
+                        expr = "max by (name, image, container_label_com_docker_compose_project, container_label_com_docker_compose_service) (time() - container_start_time_seconds{${sel}})";
+                        format = "table";
+                        instant = true;
+                        refId = "A";
+                      }
+                    ];
+                    fieldConfig.defaults.unit = "s";
+                    transformations = [
+                      {
+                        id = "organize";
+                        options = {
+                          excludeByName.Time = true;
+                          indexByName = {
+                            name = 0;
+                            container_label_com_docker_compose_project = 1;
+                            container_label_com_docker_compose_service = 2;
+                            image = 3;
+                            Value = 4;
+                          };
+                          renameByName = {
+                            name = "コンテナ";
+                            container_label_com_docker_compose_project = "compose プロジェクト";
+                            container_label_com_docker_compose_service = "サービス";
+                            image = "イメージ";
+                            Value = "起動からの時間";
+                          };
+                        };
+                      }
+                    ];
+                  }
+                  (series 6 "CPU（コア数）" 0 12 "sum by (name) (rate(container_cpu_usage_seconds_total{${sel}}[$__rate_interval]))" "short")
+                  (series 7 "メモリ" 12 12 "sum by (name) (container_memory_working_set_bytes{${sel}})" "bytes")
+                  (series 8 "ネットワーク受信" 0 21 "sum by (name) (rate(container_network_receive_bytes_total{${sel}}[$__rate_interval]))" "Bps")
+                  (series 9 "ネットワーク送信" 12 21 "sum by (name) (rate(container_network_transmit_bytes_total{${sel}}[$__rate_interval]))" "Bps")
                 ];
               });
           }
