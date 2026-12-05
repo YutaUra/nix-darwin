@@ -47,6 +47,14 @@ darwin-rebuild build --flake '.#private'   # build のみ（sudo 不要）
 
 ただし `build` は CPU コストが高い。変更の検証目的では下記「変更後の検証方針」を参照。
 
+### linux-pc（NixOS）
+
+```sh
+sudo nixos-rebuild switch --flake '.#linux-pc'
+```
+
+sudo は SSH エージェント経由の Touch ID で承認する。`sudo -n` だと承認を出す前に失敗するので付けない。
+
 ### Linux コンテナ（home-manager）
 
 K8s 開発コンテナでは `/quipper/dotfiles/install` が自動実行され、Nix + home-manager がセットアップされる。
