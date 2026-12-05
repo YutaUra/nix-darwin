@@ -18,6 +18,7 @@ in
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
+      ./github-runner.nix
     ];
 
   # Use the systemd-boot EFI boot loader.
