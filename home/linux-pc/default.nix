@@ -9,6 +9,8 @@
     ../common/herdr.nix
     # iPhone の Moshi に Claude Code の承認待ちや完了を通知する hook（Mac の private と共有）
     ../private/moshi-claude.nix
+    # ~/.aws/config と aws CLI（Mac の private と共有）
+    ../private/aws.nix
   ];
 
   # この PC に home-manager を入れた時点の版。上げると既存ファイルの扱いが変わるので、入れた後は変えない。
