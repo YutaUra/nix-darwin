@@ -157,6 +157,19 @@
         modules = [
           # nixos-26.05 の claude-code は古いので、Mac と同じく最新版に差し替える。
           { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (final: _: { herdr = inputs.herdr.packages.${final.stdenv.hostPlatform.system}.default; }) ]; }
+          # antigravity-cli は nixos-26.05 に無いので、Mac と同じ unstable から持ってくる。
+          # legacyPackages を使わない理由: unfree を許可していない評価なので、unfree の検査で評価が止まる。
+          {
+            nixpkgs.overlays = [
+              (final: _: {
+                antigravity-cli =
+                  (import inputs.nixpkgs {
+                    system = final.stdenv.hostPlatform.system;
+                    config.allowUnfreePredicate = pkg: final.lib.getName pkg == "antigravity-cli";
+                  }).antigravity-cli;
+              })
+            ];
+          }
           ./hosts/linux-pc/configuration.nix
           inputs.home-manager-nixos.nixosModules.home-manager
           {

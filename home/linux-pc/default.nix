@@ -59,6 +59,8 @@
     # 26 は corepack を同梱しなくなったので、単体の corepack を入れる（Mac の priority の上書きは不要）。
     pkgs.nodejs_26
     pkgs.corepack
+    # Mac の private と同じく、Google AI Plus の枠を CLI（agy）で使う。
+    pkgs.antigravity-cli
   ];
 
   # Mac の launchd agent と同じく moshi-hook のデーモン（Unix socket と Moshi への WebSocket）を常駐させる。
