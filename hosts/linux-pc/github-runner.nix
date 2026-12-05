@@ -78,4 +78,24 @@ in
       IOWeight = 20;
     };
   });
+
+  systemd.services.github-runner-metrics = {
+    serviceConfig = {
+      Type = "oneshot";
+      StateDirectory = "github-runner-metrics";
+      ExecStart = "${pkgs.writeShellApplication {
+        name = "github-runner-metrics";
+        runtimeInputs = [ pkgs.coreutils pkgs.gawk pkgs.jq config.systemd.package ];
+        text = builtins.readFile ./github-runner-metrics.sh;
+      }}/bin/github-runner-metrics /var/lib/node-exporter-textfile/github_runner.prom /var/lib/github-runner-metrics ${lib.escapeShellArgs runnerNames}";
+    };
+  };
+  systemd.timers.github-runner-metrics = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitActiveSec = "15s";
+      AccuracySec = "1s";
+    };
+  };
 }

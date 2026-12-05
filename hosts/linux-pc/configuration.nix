@@ -504,6 +504,70 @@ in
                 ];
               });
           }
+          {
+            name = "github-runner.json";
+            path =
+              let
+                ds = { type = "prometheus"; uid = grafanaPrometheusUid; };
+                target = expr: legendFormat: { datasource = ds; inherit expr legendFormat; refId = "A"; };
+                stat = id: title: x: expr: unit: {
+                  inherit id title;
+                  type = "stat";
+                  datasource = ds;
+                  gridPos = { h = 4; w = 4; inherit x; y = 0; };
+                  targets = [ (target expr "") ];
+                  fieldConfig.defaults.unit = unit;
+                };
+                series = id: title: x: y: targets: unit: {
+                  inherit id title targets;
+                  type = "timeseries";
+                  datasource = ds;
+                  gridPos = { h = 8; w = 12; inherit x y; };
+                  fieldConfig.defaults.unit = unit;
+                };
+              in
+              pkgs.writeText "github-runner.json" (builtins.toJSON {
+                uid = "github-runner";
+                title = "GitHub Actions runner (linux-pc)";
+                schemaVersion = 39;
+                refresh = "30s";
+                time = { from = "now-24h"; to = "now"; };
+                panels = [
+                  (stat 1 "動いている runner" 0 "sum(github_runner_up)" "short")
+                  (stat 2 "実行中のジョブ" 4 "sum(github_runner_busy)" "short")
+                  (stat 3 "ジョブ（24 時間）" 8 "round(sum(increase(github_runner_jobs_total[24h]))) or vector(0)" "short")
+                  ((stat 4 "失敗（24 時間）" 12 ''round(sum(increase(github_runner_jobs_total{result!="Succeeded"}[24h]))) or vector(0)'' "short") // {
+                    fieldConfig.defaults.thresholds = { mode = "absolute"; steps = [ { color = "green"; value = null; } { color = "red"; value = 1; } ]; };
+                  })
+                  (stat 5 "最後のジョブから" 16 "time() - max(github_runner_last_job_completed_timestamp_seconds)" "s")
+                  ((stat 6 "OOM（24 時間）" 20 "round(sum(increase(github_runner_oom_kills_total[24h]))) or vector(0)" "short") // {
+                    fieldConfig.defaults.thresholds = { mode = "absolute"; steps = [ { color = "green"; value = null; } { color = "red"; value = 1; } ]; };
+                  })
+                  {
+                    id = 7;
+                    title = "runner の状態";
+                    type = "state-timeline";
+                    datasource = ds;
+                    gridPos = { h = 6; w = 24; x = 0; y = 4; };
+                    # 停止 0・待機 1・実行中 2 を 1 本の帯で見せるため、up と busy を足している。
+                    targets = [ (target "github_runner_up + github_runner_busy" "{{runner}}") ];
+                    fieldConfig.defaults.mappings = [
+                      { type = "value"; options = { "0" = { text = "停止"; color = "red"; }; "1" = { text = "待機"; color = "green"; }; "2" = { text = "実行中"; color = "blue"; }; }; }
+                    ];
+                  }
+                  ((series 8 "ジョブ数（1 時間ごと）" 0 10 [ (target "sum by (result) (increase(github_runner_jobs_total[1h]))" "{{result}}") ] "short") // {
+                    interval = "1h";
+                    fieldConfig.custom = { drawStyle = "bars"; stacking.mode = "normal"; };
+                  })
+                  (series 9 "平均所要時間（1 時間ごと）" 12 10 [ (target "sum by (result) (increase(github_runner_job_duration_seconds_sum[1h])) / sum by (result) (increase(github_runner_jobs_total[1h]))" "{{result}}") ] "s")
+                  (series 10 "CPU（コア数）" 0 18 [ (target "rate(github_runner_cpu_seconds_total[$__rate_interval])" "{{runner}}") ] "short")
+                  (series 11 "メモリ" 12 18 [
+                    (target "github_runner_memory_bytes" "{{runner}}")
+                    ((target "max(github_runner_memory_limit_bytes)" "上限") // { refId = "B"; })
+                  ] "bytes")
+                ];
+              });
+          }
         ];
       }
     ];
@@ -622,6 +686,18 @@ in
                   threshold = 1;
                   pendingFor = "5m";
                   summary = "Prometheus が node_exporter から値を取れていない（監視が止まっている）";
+                  noDataState = "Alerting";
+                })
+                (mkRule {
+                  uid = "linux-pc-github-runner-down";
+                  title = "self-hosted runner が止まっている";
+                  # min を取る理由: 1 台でも登録に失敗し続けていれば気づきたい（PAT の失効などで全台が同時に落ちる）。
+                  expr = "min(github_runner_up)";
+                  op = "lt";
+                  threshold = 1;
+                  # ジョブのたびに数秒だけ再起動で落ちるので、短い停止では鳴らさない。
+                  pendingFor = "10m";
+                  summary = "GitHub Actions の runner が 10 分以上待ち受けていない（PAT の失効や登録の失敗。journalctl -u 'github-runner-*' を見る）";
                   noDataState = "Alerting";
                 })
                 (mkRule {
