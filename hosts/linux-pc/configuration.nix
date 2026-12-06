@@ -19,6 +19,7 @@ in
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
       ./github-runner.nix
+      ./steam.nix
     ];
 
   # Use the systemd-boot EFI boot loader.
@@ -224,7 +225,13 @@ in
   services.xrdp = {
     enable = true;
     openFirewall = false;
-    defaultWindowManager = "${pkgs.xfce4-session}/bin/startxfce4";
+    # startxfce4 を直接渡さない理由: 自動ログインした GNOME の WAYLAND_DISPLAY を systemd のユーザー環境から引き継ぎ、
+    # XFCE が GNOME の画面に描かれて RDP が真っ暗になる。
+    defaultWindowManager = "${pkgs.writeShellScript "xrdp-xfce-session" ''
+      unset WAYLAND_DISPLAY
+      export GDK_BACKEND=x11
+      exec ${pkgs.xfce4-session}/bin/startxfce4
+    ''}";
   };
 
   systemd.sleep.settings.Sleep = {
