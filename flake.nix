@@ -156,7 +156,7 @@
       nixosConfigurations."linux-pc" = inputs.nixpkgs-nixos.lib.nixosSystem {
         modules = [
           # nixos-26.05 の claude-code は古いので、Mac と同じく最新版に差し替える。
-          { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (final: _: { herdr = inputs.herdr.packages.${final.stdenv.hostPlatform.system}.default; }) ]; }
+          { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (import ./overlays/gws.nix) (final: _: { herdr = inputs.herdr.packages.${final.stdenv.hostPlatform.system}.default; }) ]; }
           # antigravity-cli は nixos-26.05 に無いので、Mac と同じ unstable から持ってくる。
           # legacyPackages を使わない理由: unfree を許可していない評価なので、unfree の検査で評価が止まる。
           {
