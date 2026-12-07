@@ -1,7 +1,7 @@
 # nix-darwin configuration
 
 macOS の設定を Nix で宣言的に管理するリポジトリ。nix-darwin + home-manager + nix-homebrew を使用。
-Linux 開発コンテナ向けには home-manager 単体での設定も提供。
+Linux 開発コンテナ向けには home-manager 単体での設定を、個人の Linux マシン（linux-pc）向けには NixOS の設定も提供。
 
 ## ディレクトリ構造（3層）
 
@@ -10,7 +10,7 @@ common/          … 全プロファイル共通のシステム設定（macOS）
 profiles/        … プロファイル固有のシステム設定（private, recruit）
 hosts/           … マシン固有の設定（hostPlatform, import の組み立て）
 home/common/     … 全プロファイル共通の home-manager 設定
-home/{profile}/  … プロファイル固有の home-manager 設定（private, recruit, qall-k8s）
+home/{profile}/  … プロファイル固有の home-manager 設定（private, recruit, qall-k8s, linux-pc）
 overlays/        … nixpkgs パッケージの一時的な override（nixpkgs が追いついたら削除）
 ```
 
@@ -20,6 +20,8 @@ overlays/        … nixpkgs パッケージの一時的な override（nixpkgs �
 - `home/common/` はパッケージ、shell, git, starship, ghostty, claude-code の設定
   - `shell-base.nix` は macOS/Linux 共通のシェル設定、`shell.nix` は macOS 固有（colima 自動起動）
 - `home/{profile}/` はプロファイル固有パッケージや git 設定の拡張枠
+  - `home/linux-pc/` と `home/qall-k8s/` は `home/common/default.nix` を import せず、必要なファイルを個別に import する。
+    `home/common/` にファイルを足しても自動では入らない。overlay のパッケージを使うなら `flake.nix` の各構成の overlays にも足す
 - `scripts/install` は K8s コンテナ用セットアップスクリプト（`/quipper/dotfiles/install` にコピーして使用）
 
 ## flake.nix の構造
@@ -29,6 +31,9 @@ overlays/        … nixpkgs パッケージの一時的な override（nixpkgs �
 現在の darwinConfigurations（macOS 用）:
 - `private` — 個人マシン（hosts/private）
 - `recruit` — 仕事マシン（hosts/recruit）
+
+現在の nixosConfigurations（NixOS 用、`mkDarwin` は使わない）:
+- `linux-pc` — 個人の Linux マシン（hosts/linux-pc/configuration.nix、home/linux-pc）
 
 現在の homeConfigurations（Linux 用）:
 - `qall-k8s` — K8s 開発コンテナ（home/qall-k8s、aarch64-linux）
@@ -85,11 +90,13 @@ home-manager switch --flake .#qall-k8s
 - 既定は **L0 → L1 まで**。Nix は評価と実現が分離しており、設定の誤りは L1 で落ちる
 - **L2 はユーザーが明示的に「ビルドして」と言った場合のみ**実行する。自発的に走らせない
 - home-manager 側は `taskpolicy -b nix eval --raw '.#homeConfigurations.qall-k8s.activationPackage.drvPath'`
-- L1 は必ず `taskpolicy -b` を付けて実行する。macOS の background QoS で高効率コアに寄せ、
-  I/O 優先度も下げるため、作業中のマシンがカクつかない
+- linux-pc の設定は `nice -n 19 nix eval --raw '.#nixosConfigurations.linux-pc.config.system.build.toplevel.drvPath'`
+- macOS では L1 は必ず `taskpolicy -b` を付けて実行する。macOS の background QoS で高効率コアに寄せ、
+  I/O 優先度も下げるため、作業中のマシンがカクつかない。
+  `taskpolicy` は macOS にしか無いので、Linux では `nice -n 19` を使う
 - L1 は**変更の影響を受けるプロファイルだけ**評価する。全プロファイルの一括評価はしない
-  - `common/`・`home/common/` → private と recruit（qall-k8s は `home/qall-k8s/default.nix` が import しているファイルを変えたときだけ）
-  - `profiles/<name>/`・`hosts/<name>/`・`home/<name>/` → そのプロファイルだけ
+  - `common/`・`home/common/` → private と recruit（qall-k8s と linux-pc は、それぞれの `home/<name>/default.nix` が import しているファイルを変えたときだけ）
+  - `profiles/<name>/`・`hosts/<name>/`・`home/<name>/` → そのプロファイルだけ（`home/private/` のうち linux-pc も import しているファイルは linux-pc も）
   - `flake.nix`・`flake.lock`・`overlays/` → 影響する全プロファイル
 - 新規パッケージ追加・overlay の rev 変更など評価では検出できない変更をした場合は、
   「L1 は通ったが実ビルドは未検証」と明示して報告し、ビルドするかの判断をユーザーに委ねる
