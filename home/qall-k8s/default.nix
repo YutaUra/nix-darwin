@@ -117,6 +117,7 @@ in
     # CLI ツール
     fd
     ripgrep
+    jaq
     duckdb
     gh
 

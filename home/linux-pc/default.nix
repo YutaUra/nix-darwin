@@ -57,6 +57,7 @@
     pkgs.chromium
     pkgs.fd
     pkgs.ripgrep
+    pkgs.jaq
     # devShell が node だけを持ち、pnpm は packageManager の版を corepack で入れる前提のリポジトリがある。
     # devShell の外でも node と pnpm を使えるようにする。
     # Mac の nodejs_22 に合わせない理由: 22 は 2027-04 に EOL で、26 が Active LTS のため。

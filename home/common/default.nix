@@ -26,6 +26,7 @@
     # CLI ツール
     fd
     ripgrep
+    jaq
     duckdb
     awscli2
     ssm-session-manager-plugin
