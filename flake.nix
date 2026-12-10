@@ -159,15 +159,21 @@
           { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (import ./overlays/gws.nix) (final: _: { herdr = inputs.herdr.packages.${final.stdenv.hostPlatform.system}.default; }) ]; }
           # antigravity-cli は nixos-26.05 に無いので、Mac と同じ unstable から持ってくる。
           # legacyPackages を使わない理由: unfree を許可していない評価なので、unfree の検査で評価が止まる。
+          # llm-with-decisions も unstable で作る理由: llm 0.36 が要求する openai>3 と sqlite-utils>=4 が
+          # nixos-26.05 には無く、依存の検査でビルドが落ちるため。
           {
             nixpkgs.overlays = [
-              (final: _: {
-                antigravity-cli =
-                  (import inputs.nixpkgs {
+              (final: _:
+                let
+                  unstable = import inputs.nixpkgs {
                     system = final.stdenv.hostPlatform.system;
                     config.allowUnfreePredicate = pkg: final.lib.getName pkg == "antigravity-cli";
-                  }).antigravity-cli;
-              })
+                  };
+                in
+                {
+                  antigravity-cli = unstable.antigravity-cli;
+                  llm-with-decisions = unstable.callPackage ./pkgs/llm-with-decisions.nix { };
+                })
             ];
           }
           ./hosts/linux-pc/configuration.nix

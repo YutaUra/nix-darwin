@@ -65,7 +65,16 @@
     pkgs.corepack
     # Mac の private と同じく、Google AI Plus の枠を CLI（agy）で使う。
     pkgs.antigravity-cli
+    # yutaura-private の skill が前提にする llm + llm-openai-decisions（Mac の private と同じもの）。
+    # nixos-26.05 では依存が古くて作れないので、flake.nix の overlay で unstable から作ったものを使う。
+    pkgs.llm-with-decisions
   ];
+
+  # Mac の private と同じく yutaura-private を有効にする。home/private/default.nix ごと import しない理由:
+  # gastown や launchd の moshi-hook など、Mac 専用の設定まで入ってしまうため。
+  _claude.extraPlugins = {
+    "yutaura-private@yutaura-marketplace" = true;
+  };
 
   # Mac の launchd agent と同じく moshi-hook のデーモン（Unix socket と Moshi への WebSocket）を常駐させる。
   # ログアウト中も herdr の中の Claude Code から通知できるよう、ホスト側で linger を有効にしている。
