@@ -272,6 +272,8 @@ in
     "d /var/lib/node-exporter-textfile 0755 root root -"
     # Mac の ssh-paste-relay が貼り付けのたびに転送してくるファイル。置き場が膨らみ続けないよう 7 日で消す。
     "e ${home}/.cache/ssh-paste - - - 7d"
+    # tailscale-serve-public-html が公開するディレクトリ。
+    "d ${home}/public_html 0755 ${user} users -"
   ];
   systemd.services.claude-session-metrics = {
     serviceConfig = {
@@ -801,6 +803,20 @@ in
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = "${tailscaleExe} serve --bg --https=443 http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
+    };
+  };
+  # ~/public_html に置いた HTML などを、そのまま tailnet 内に https://linux-pc.<tailnet>.ts.net:8444/ で公開する。
+  # 静的サーバー（nginx など）を立てない理由: tailscale serve はディレクトリを直接配信でき、常駐を増やさずに済む。
+  # 443 の下にパスで足さない理由: ルートの Grafana とパスがぶつからないよう、ポートで分ける。
+  # 配信は root の tailscaled が読むため、ディレクトリ外を指すシンボリックリンクを置くとその先も見えてしまう点に注意。
+  systemd.services.tailscale-serve-public-html = {
+    after = [ "tailscaled.service" "systemd-tmpfiles-setup.service" ];
+    wants = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${tailscaleExe} serve --bg --https=8444 ${home}/public_html";
     };
   };
 
