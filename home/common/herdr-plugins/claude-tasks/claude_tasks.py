@@ -4,6 +4,7 @@
   claude_tasks.py toggle   同じタブの Tasks ペインを開く / 閉じる（キーバインド用 action）
   claude_tasks.py pane     Tasks ペイン本体。対象ペインのタスクを読み続けて描画する
   claude_tasks.py auto-open pane.agent_detected イベントで Claude の横に Tasks を開く
+  claude_tasks.py auto-close pane.agent_detected (released) イベントで Tasks を閉じる
 """
 from __future__ import annotations
 
@@ -278,6 +279,21 @@ def auto_open_target(event: dict, panes: list) -> Optional[str]:
     return pane["pane_id"]
 
 
+def auto_close_target(event: dict, panes: list) -> Optional[str]:
+    # released のイベントでは agent が外れていることがあるので、agent 名では絞らない。
+    data = event.get("data") or {}
+    if not data.get("released"):
+        return None
+    pane = next((p for p in panes if p.get("pane_id") == data.get("pane_id")), None)
+    if pane is None:
+        return None
+    tab_id = pane.get("tab_id")
+    # 同じタブで別のエージェントが動いていれば、Tasks はまだ使われているので残す。
+    if any(p.get("agent") and p.get("tab_id") == tab_id and p is not pane for p in panes):
+        return None
+    return find_existing_pane(panes, tab_id)
+
+
 def herdr_bin() -> str:
     return os.environ.get("HERDR_BIN_PATH") or "herdr"
 
@@ -321,6 +337,18 @@ def auto_open() -> int:
     target = auto_open_target(event, list_panes())
     if target:
         open_pane(target)
+    return 0
+
+
+def auto_close() -> int:
+    try:
+        event = json.loads(os.environ.get("HERDR_PLUGIN_EVENT_JSON") or "{}")
+    except ValueError:
+        return 0
+    target = auto_close_target(event, list_panes())
+    if target:
+        subprocess.run([herdr_bin(), "pane", "close", target],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return 0
 
 
@@ -409,9 +437,9 @@ def _wait_for_quit(timeout: float) -> bool:
 
 
 def main(argv: list) -> int:
-    commands = {"toggle": toggle, "pane": run_pane, "auto-open": auto_open}
+    commands = {"toggle": toggle, "pane": run_pane, "auto-open": auto_open, "auto-close": auto_close}
     if len(argv) != 1 or argv[0] not in commands:
-        print("usage: claude_tasks.py toggle|pane|auto-open", file=sys.stderr)
+        print("usage: claude_tasks.py toggle|pane|auto-open|auto-close", file=sys.stderr)
         return 2
     return commands[argv[0]]()
 

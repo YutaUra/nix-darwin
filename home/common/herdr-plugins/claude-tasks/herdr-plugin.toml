@@ -20,6 +20,12 @@ command = ["python3", "claude_tasks.py", "pane"]
 on = "pane.agent_detected"
 command = ["python3", "claude_tasks.py", "auto-open"]
 
+# Claude を終了したら（released）、同じタブの Tasks も閉じる。
+# 同じタブで別のエージェントがまだ動いていれば残す。
+[[events]]
+on = "pane.agent_detected"
+command = ["python3", "claude_tasks.py", "auto-close"]
+
 [[actions]]
 id = "toggle"
 title = "Claude Tasks: toggle the pane"

@@ -280,6 +280,42 @@ class AutoOpenTargetTest(unittest.TestCase):
         self.assertIsNone(claude_tasks.auto_open_target(self.event(pane_id="w1:p9"), self.panes()))
 
 
+class AutoCloseTargetTest(unittest.TestCase):
+    def panes(self, other_agent=False):
+        panes = [
+            # 終了直後の Claude ペインは agent が外れてシェルに戻っている。
+            {"pane_id": "w1:p1", "tab_id": "w1:t1"},
+            {"pane_id": "w1:p2", "tab_id": "w1:t1", "label": "Tasks"},
+            {"pane_id": "w1:p3", "tab_id": "w1:t2", "label": "Tasks"},
+        ]
+        if other_agent:
+            panes.append({"pane_id": "w1:p4", "tab_id": "w1:t1", "agent": "claude"})
+        return panes
+
+    def event(self, released=True, pane_id="w1:p1", agent=None):
+        data = {"pane_id": pane_id, "workspace_id": "w1", "released": released}
+        if agent:
+            data["agent"] = agent
+        return {"event": "pane.agent_detected", "data": data}
+
+    def test_エージェントが終了したら同じタブのTasksペインを閉じる(self):
+        self.assertEqual(claude_tasks.auto_close_target(self.event(), self.panes()), "w1:p2")
+
+    def test_エージェントが検出されただけなら閉じない(self):
+        self.assertIsNone(claude_tasks.auto_close_target(self.event(released=False, agent="claude"), self.panes()))
+
+    def test_同じタブに別のエージェントが残っていれば閉じない(self):
+        self.assertIsNone(claude_tasks.auto_close_target(self.event(), self.panes(other_agent=True)))
+
+    def test_Tasksペインが無ければNone(self):
+        panes = [{"pane_id": "w1:p1", "tab_id": "w1:t1"}]
+
+        self.assertIsNone(claude_tasks.auto_close_target(self.event(), panes))
+
+    def test_ペインが見つからなければ閉じない(self):
+        self.assertIsNone(claude_tasks.auto_close_target(self.event(pane_id="w1:p9"), self.panes()))
+
+
 class FindExistingPaneTest(unittest.TestCase):
     def test_同じタブのTasksペインを見つける(self):
         panes = [
