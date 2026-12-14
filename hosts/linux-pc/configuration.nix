@@ -347,10 +347,11 @@ in
     enable = true;
     settings = {
       server = {
-        # 0.0.0.0 にしない理由: tailnet から 3000 番に直接届くと、下の auth.proxy が信頼する
+        # 0.0.0.0 にしない理由: tailnet から Grafana のポートに直接届くと、下の auth.proxy が信頼する
         # Tailscale-User-Login ヘッダーを偽って誰にでもなりすませるため。tailscale serve 経由だけにする。
         http_addr = "127.0.0.1";
-        http_port = 3000;
+        # 既定の 3000 にしない理由: 開発サーバーがよく使う番号で、アプリ開発のときにぶつかる。
+        http_port = 9339;
         root_url = "https://${config.networking.hostName}.${tailnetDomain}/";
       };
       "auth.proxy" = {
