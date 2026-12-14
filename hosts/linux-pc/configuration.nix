@@ -41,6 +41,18 @@ in
   # Enable networking
   networking.networkmanager.enable = true;
 
+  # 有線（eno1）と Wi-Fi（wlp131s0）が同じサブネットにいるため、既定（arp_ignore=0）では
+  # 両方の NIC がお互いの IP の ARP にも応答する（ARP flux）。後から届いた Wi-Fi の応答で
+  # ルーターが有線の IP を Wi-Fi の MAC に結び付け、戻りパケットが rpfilter で捨てられて
+  # 約 10 秒の通信断が数分おきに起きていた。
+  # Wi-Fi を切って解決しない理由: 有線が切れたときのフォールバックとして残しておきたいため。
+  boot.kernel.sysctl = {
+    "net.ipv4.conf.all.arp_ignore" = 1;
+    "net.ipv4.conf.default.arp_ignore" = 1;
+    "net.ipv4.conf.all.arp_announce" = 2;
+    "net.ipv4.conf.default.arp_announce" = 2;
+  };
+
   # Set your time zone.
   time.timeZone = "Asia/Tokyo";
 
