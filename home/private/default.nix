@@ -43,6 +43,9 @@ in
   # 「あるはずのコマンドが無い」skill が発火してしまう。
   _claude.extraPlugins = {
     "yutaura-private@yutaura-marketplace" = true;
+    # chrome-devtools-mcp を home/common で有効化しない理由: Chrome を操作する MCP なので、
+    # ブラウザの無い qall-k8s コンテナに配っても使えないツールが増えるだけになる。
+    "chrome-devtools-mcp@chrome-devtools-plugins" = true;
   };
 
 

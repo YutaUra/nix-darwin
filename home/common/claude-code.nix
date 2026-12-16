@@ -193,6 +193,12 @@ let
         source = "github";
         repo = "anthropics/skills";
       };
+      # plugin の有効化は private / recruit 側で行う。marketplace だけ共通に置く理由:
+      # 登録しておくだけなら副作用がなく、どのプロファイルでも /plugin から選べるため。
+      chrome-devtools-plugins.source = {
+        source = "github";
+        repo = "ChromeDevTools/chrome-devtools-mcp";
+      };
     };
     env = {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";

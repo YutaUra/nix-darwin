@@ -87,6 +87,9 @@ in
     "cisco-vpn@sapuri-agent-plugins" = true;
     "kintarou@sapuri-agent-plugins" = true;
     "feature-flag-cleanup@sapuri-agent-plugins" = true;
+    # chrome-devtools-mcp を home/common で有効化しない理由: Chrome を操作する MCP なので、
+    # ブラウザの無い qall-k8s コンテナに配っても使えないツールが増えるだけになる。
+    "chrome-devtools-mcp@chrome-devtools-plugins" = true;
   };
 
   # aqua (aquaproj/aqua) でインストールされた CLI を PATH に追加する
