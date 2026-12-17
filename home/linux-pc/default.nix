@@ -75,6 +75,13 @@
   # gastown や launchd の moshi-hook など、Mac 専用の設定まで入ってしまうため。
   _claude.extraPlugins = {
     "yutaura-private@yutaura-marketplace" = true;
+    "chrome-devtools-mcp@chrome-devtools-plugins" = true;
+  };
+
+  # linux-pc の chromium ではなく Mac の Chrome につなぐ理由: DevTools のコメント機能は headless では使えないため。
+  # ポートは home/private/devtools-linux-pc.sh（Mac の Chrome を転送してくる）の linux_pc_port と揃える。
+  home.file.".config/cd4a/config.json".text = builtins.toJSON {
+    browserUrl = "http://127.0.0.1:9333";
   };
 
   # Mac の launchd agent と同じく moshi-hook のデーモン（Unix socket と Moshi への WebSocket）を常駐させる。
