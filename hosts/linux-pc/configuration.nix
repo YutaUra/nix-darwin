@@ -13,6 +13,7 @@ let
   tailscaleExe = pkgs.lib.getExe config.services.tailscale.package;
   # datasource の provisioning で uid を指定していないため、Grafana が名前から作った値。
   grafanaPrometheusUid = "PBFA97CFB590B2093";
+  publicHtmlPort = 9340;
 in
 {
   imports =
@@ -303,7 +304,7 @@ in
     "d /var/lib/node-exporter-textfile 0755 root root -"
     # Mac の ssh-paste-relay が貼り付けのたびに転送してくるファイル。置き場が膨らみ続けないよう 7 日で消す。
     "e ${home}/.cache/ssh-paste - - - 7d"
-    # tailscale-serve-public-html が公開するディレクトリ。
+    # public-html-index が配信するディレクトリ。
     "d ${home}/public_html 0755 ${user} users -"
   ];
   systemd.services.claude-session-metrics = {
@@ -837,18 +838,37 @@ in
       ExecStart = "${tailscaleExe} serve --bg --https=443 http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
     };
   };
-  # ~/public_html に置いた HTML などを、そのまま tailnet 内に https://linux-pc.<tailnet>.ts.net:8444/ で公開する。
-  # 静的サーバー（nginx など）を立てない理由: tailscale serve はディレクトリを直接配信でき、常駐を増やさずに済む。
+  # ~/public_html に置いた HTML などを、tailnet 内に https://linux-pc.<tailnet>.ts.net:8444/ で公開する。
+  # tailscale serve にディレクトリを直接配信させない理由: トップが名前順のファイル一覧にしかならず、
+  # どの資料を開いたかも分からないため、検索と「最近見た」を出せない。
+  systemd.services.public-html-index = {
+    after = [ "systemd-tmpfiles-setup.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      # DynamicUser にしない理由: 本人しか読めない権限で置かれた資料を配信できなくなるため。
+      User = user;
+      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/public-html-index { })} -root ${home}/public_html -state /var/lib/public-html-index/views.json -listen 127.0.0.1:${toString publicHtmlPort}";
+      StateDirectory = "public-html-index";
+      StateDirectoryMode = "0700";
+      Restart = "always";
+      RestartSec = 10;
+      # 配信に要らないホームの他のファイル（トークンなど）は、サーバーに不具合があっても読めないようにする。
+      ProtectHome = "tmpfs";
+      BindReadOnlyPaths = [ "${home}/public_html" ];
+      ProtectSystem = "strict";
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
   # 443 の下にパスで足さない理由: ルートの Grafana とパスがぶつからないよう、ポートで分ける。
-  # 配信は root の tailscaled が読むため、ディレクトリ外を指すシンボリックリンクを置くとその先も見えてしまう点に注意。
   systemd.services.tailscale-serve-public-html = {
-    after = [ "tailscaled.service" "systemd-tmpfiles-setup.service" ];
+    after = [ "tailscaled.service" "public-html-index.service" ];
     wants = [ "tailscaled.service" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${tailscaleExe} serve --bg --https=8444 ${home}/public_html";
+      ExecStart = "${tailscaleExe} serve --bg --https=8444 http://127.0.0.1:${toString publicHtmlPort}";
     };
   };
 
