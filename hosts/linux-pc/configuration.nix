@@ -198,7 +198,26 @@ in
     enable = true;
     settings.PasswordAuthentication = false;
     settings.KbdInteractiveAuthentication = false;
+    # Mac がスリープすると切れた接続が残り、9333 番が空かずトンネルをつなぎ直せないため、早めに切る。
+    # 全体に効かせない理由: 対話の SSH まで、Mac の短いスリープで切れるようになるため。
+    extraConfig = ''
+      Match User devtools-tunnel
+        ClientAliveInterval 15
+        ClientAliveCountMax 3
+      Match all
+    '';
   };
+
+  # Mac の Chrome を 9333 番に転送してくる専用ユーザー（home/private/devtools-linux-pc.sh）。
+  # 普段のユーザーでつながない理由: 無人でつなぐ鍵に、シェルや他の転送まで許さないため。
+  users.users.devtools-tunnel = {
+    isSystemUser = true;
+    group = "devtools-tunnel";
+    openssh.authorizedKeys.keys = [
+      ''restrict,port-forwarding,permitlisten="127.0.0.1:9333",permitopen="127.0.0.1:1" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEw9Sk+tw+buJpNfeIi//+u6n/H8GAd9AwzI/QyaxrA0''
+    ];
+  };
+  users.groups.devtools-tunnel = { };
 
   services.tailscale.enable = true;
 
