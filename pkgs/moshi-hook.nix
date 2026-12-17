@@ -16,13 +16,12 @@
 let
   # プラットフォームごとに version を分ける理由: Mac の版を上げると、moshi-claude/ 配下の
   # register.ts と SKILL.md を installer 出力から取り直す必要がある（home/private/default.nix 参照）。
-  # linux-pc に入れるためだけに Mac 側の取り直しまで巻き込まないよう、Mac は今の版に留めている。
-  # Mac の 0.4.60 は CDN から消えているが、fetchurl の出力は hash だけで決まり store に残っているので再取得されない。
+  # 片方を上げるたびにもう片方の確認まで巻き込まないよう、別々に上げられるようにしている。
   releases = {
     aarch64-darwin = {
-      version = "0.4.60";
+      version = "0.4.85";
       asset = "Darwin_arm64";
-      sha256 = "2929595c7cceed3c56beeebb3a1b4dd0376565fb4a21ff2deb41b37614630e69";
+      sha256 = "b4ad6d6f8a60c4660a947f64501f492d63afc2ae5f2476c7906c396cfa71f714";
     };
     x86_64-linux = {
       version = "0.4.73";
