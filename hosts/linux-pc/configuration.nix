@@ -19,6 +19,7 @@ in
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
+      ./claude-failure-triage.nix
       ./github-runner.nix
       ./steam.nix
     ];
@@ -751,6 +752,16 @@ in
                   pendingFor = "5m";
                   summary = "claude-remote-control-personal が 5 分以上動いていない（claude.ai/code やアプリから personal のセッションを始められない）";
                   noDataState = "Alerting";
+                })
+                (mkRule {
+                  uid = "linux-pc-claude-failure-triage-failed";
+                  title = "失敗通知の分析が止まっている";
+                  # そのまま state を見ない理由: 5 分ごとの起動のたびに failed が一瞬消え、続いた時間が数え直しになるため。
+                  expr = ''max_over_time(node_systemd_unit_state{name="claude-failure-triage.service",state="failed"}[10m])'';
+                  op = "gt";
+                  threshold = 0;
+                  pendingFor = "20m";
+                  summary = "claude-failure-triage が続けて失敗している（journalctl -u claude-failure-triage で理由を確かめる。MCP の認可切れなら /mcp で認可し直す）";
                 })
               ];
             }
