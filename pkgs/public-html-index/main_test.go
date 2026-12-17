@@ -232,3 +232,28 @@ func Test外を指すシンボリックリンクは配信も一覧もしない(t
 	}
 	assertHas(t, s.get("/", nil).Body.String(), "秘密", false)
 }
+
+func Test想定したホスト名以外のリクエストは拒否する(t *testing.T) {
+	s := newSite(t)
+	s.put("a/index.html", "<title>資料A</title>", s.now)
+	h := onlyHost("pc.example.ts.net", s.h)
+	for host, want := range map[string]int{
+		"pc.example.ts.net":      200,
+		"pc.example.ts.net:8444": 200,
+		"PC.example.ts.net":      200,
+		"evil.example":           421,
+		"evil.example:9340":      421,
+		"127.0.0.1:9340":         421,
+		"":                       421,
+	} {
+		for _, path := range []string{"/", "/a/"} {
+			r := httptest.NewRequest("GET", path, nil)
+			r.Host = host
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != want || (want != 200 && strings.Contains(w.Body.String(), "資料A")) {
+				t.Errorf("Host %q の %s: %d（期待 %d）", host, path, w.Code, want)
+			}
+		}
+	}
+}

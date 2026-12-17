@@ -847,7 +847,7 @@ in
     serviceConfig = {
       # DynamicUser にしない理由: 本人しか読めない権限で置かれた資料を配信できなくなるため。
       User = user;
-      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/public-html-index { })} -root ${home}/public_html -state /var/lib/public-html-index/views.json -listen 127.0.0.1:${toString publicHtmlPort}";
+      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/public-html-index { })} -root ${home}/public_html -state /var/lib/public-html-index/views.json -listen 127.0.0.1:${toString publicHtmlPort} -host ${config.networking.hostName}.${tailnetDomain}";
       StateDirectory = "public-html-index";
       StateDirectoryMode = "0700";
       Restart = "always";

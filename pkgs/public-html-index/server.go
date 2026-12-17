@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"sort"
@@ -128,4 +129,20 @@ func formatWhen(t, now time.Time) string {
 		return t.Format("1/2 15:04")
 	}
 	return fmt.Sprintf("%d/%d/%d", t.Year(), t.Month(), t.Day())
+}
+
+// 127.0.0.1 で待ち受けるだけで済ませない理由: この PC のブラウザで開いた外部サイトが、
+// 自分のドメインを 127.0.0.1 に向け直すと（DNS rebinding）、同一オリジンとして資料を読めるため。
+func onlyHost(allowed string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := r.Host
+		if name, _, err := net.SplitHostPort(host); err == nil {
+			host = name
+		}
+		if !strings.EqualFold(host, allowed) {
+			http.Error(w, "このホスト名では配信していません", http.StatusMisdirectedRequest)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
