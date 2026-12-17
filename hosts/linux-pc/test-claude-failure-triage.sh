@@ -50,12 +50,16 @@ assert "完了の印があれば成功する" run
 assert "起動の前に手順書を最新にする" grep -qx v2 "$TRIAGE_CHECKOUT/procedure.md"
 assert "設定したプロンプトを渡す" grep -qx -- /triage "$CLAUDE_ARGS"
 assert "操作を制限する設定を渡す" grep -qx -- guard.json "$CLAUDE_ARGS"
-assert "許可の確認には誰も答えない" grep -qx -- none "$CLAUDE_ARGS"
+assert "許可していない操作は確認せずに拒否させる" grep -qx -- dontAsk "$CLAUDE_ARGS"
 assert "claude の返答をログに出す" grep -qx 通知なし "$WORK/out"
 
 reset_claude; echo changed >"$TRIAGE_CHECKOUT/procedure.md"
 run
 assert "checkout の手元の変更は捨てる" grep -qx v2 "$TRIAGE_CHECKOUT/procedure.md"
+
+reset_claude; echo x >"$TRIAGE_CHECKOUT/leftover"
+run
+refute "前の回が残したファイルは消す" test -e "$TRIAGE_CHECKOUT/leftover"
 
 reset_claude; echo 'Slack を読めませんでした' >"$CLAUDE_REPLY"
 refute "正常終了でも完了の印が無ければ失敗する" run

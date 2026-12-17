@@ -7,6 +7,7 @@ completed_marker=TRIAGE_COMPLETED
 cd "$TRIAGE_CHECKOUT"
 git fetch --quiet --prune origin
 git checkout --quiet --force --detach "$TRIAGE_REF"
+git clean --quiet -ffdx
 
 if [ ! -f "$TRIAGE_SETTINGS" ]; then
   echo "操作を制限する設定が無いため起動しない: $TRIAGE_SETTINGS" >&2
@@ -20,7 +21,7 @@ reply="$(claude -p "$TRIAGE_PROMPT" \
   --setting-sources project \
   --settings "$TRIAGE_SETTINGS" \
   --strict-mcp-config --mcp-config "$TRIAGE_MCP_CONFIG" \
-  --permission-mode auto --permission-prompts none \
+  --permission-mode dontAsk --allowedTools 'Bash(rg:*)' 'Bash(git log:*)' 'Bash(git show:*)' \
   --append-system-prompt "無人の定期実行です。通知を読めて、手順を最後まで終えたとき（対象が無かったときを含む）だけ、返答の最後の行に $completed_marker とだけ書いてください。認可切れなどで通知を読めなかったとき、途中で終えたときは書かず、理由を書いてください。" \
   </dev/null)" || status=$?
 printf '%s\n' "$reply"

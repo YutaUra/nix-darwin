@@ -28,6 +28,13 @@ in
       ExecStart = pkgs.lib.getExe triage;
       # 短くしない理由: 分析の途中で止めると、着手の印だけが付いた通知が残り、次の回から対象外になるため。
       TimeoutStartSec = "1h";
+      # 通知や対象サイトに紛れた指示に従ってしまっても、root 相当の操作と他の認証情報には届かせない。
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      # ~/.claude だけにしない理由: claude は ~/.claude.json を同じディレクトリでの rename で書き換えるため。
+      ReadWritePaths = [ home ];
+      PrivateTmp = true;
+      InaccessiblePaths = [ "-/run/docker.sock" "-${home}/.ssh" "-${home}/.aws" ];
     };
   };
   systemd.timers.claude-failure-triage = {
