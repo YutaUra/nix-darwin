@@ -51,6 +51,8 @@ assert "起動の前に手順書を最新にする" grep -qx v2 "$TRIAGE_CHECKOU
 assert "設定したプロンプトを渡す" grep -qx -- /triage "$CLAUDE_ARGS"
 assert "操作を制限する設定を渡す" grep -qx -- guard.json "$CLAUDE_ARGS"
 assert "許可していない操作は確認せずに拒否させる" grep -qx -- dontAsk "$CLAUDE_ARGS"
+refute "任意のコマンドを実行できる rg は許可しない" grep -q "Bash(rg" "$CLAUDE_ARGS"
+assert "git にファイルを書かせる指定は拒否する" grep -qF -- "Bash(git *--output*)" "$CLAUDE_ARGS"
 assert "claude の返答をログに出す" grep -qx 通知なし "$WORK/out"
 
 reset_claude; echo changed >"$TRIAGE_CHECKOUT/procedure.md"

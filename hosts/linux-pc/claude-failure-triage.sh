@@ -14,6 +14,7 @@ if [ ! -f "$TRIAGE_SETTINGS" ]; then
   exit 1
 fi
 
+# rg を許可リストに足さない理由: --pre で任意のコマンドを実行できるため。読み取りだけの rg は足さなくても通る。
 # ユーザーの設定を読ませない理由: 対話用の hook（iPhone への完了通知など）やプラグインまで毎回動くため。
 status=0
 reply="$(claude -p "$TRIAGE_PROMPT" \
@@ -21,7 +22,8 @@ reply="$(claude -p "$TRIAGE_PROMPT" \
   --setting-sources project \
   --settings "$TRIAGE_SETTINGS" \
   --strict-mcp-config --mcp-config "$TRIAGE_MCP_CONFIG" \
-  --permission-mode dontAsk --allowedTools 'Bash(rg:*)' 'Bash(git log:*)' 'Bash(git show:*)' \
+  --permission-mode dontAsk --allowedTools Grep 'Bash(git log:*)' 'Bash(git show:*)' \
+  --disallowedTools 'Bash(git *--output*)' 'Bash(git *--ext-diff*)' 'Bash(git *--textconv*)' 'Bash(git *--no-index*)' \
   --append-system-prompt "無人の定期実行です。通知を読めて、手順を最後まで終えたとき（対象が無かったときを含む）だけ、返答の最後の行に $completed_marker とだけ書いてください。認可切れなどで通知を読めなかったとき、途中で終えたときは書かず、理由を書いてください。" \
   </dev/null)" || status=$?
 printf '%s\n' "$reply"

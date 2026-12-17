@@ -34,7 +34,7 @@ in
       # ~/.claude だけにしない理由: claude は ~/.claude.json を同じディレクトリでの rename で書き換えるため。
       ReadWritePaths = [ home ];
       PrivateTmp = true;
-      InaccessiblePaths = [ "-/run/docker.sock" "-${home}/.ssh" "-${home}/.aws" ];
+      InaccessiblePaths = [ "-/run/docker.sock" "-/run/user" "-${home}/.ssh" "-${home}/.aws" ];
     };
   };
   systemd.timers.claude-failure-triage = {
