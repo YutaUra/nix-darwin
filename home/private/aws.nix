@@ -38,6 +38,13 @@
         region = "ap-northeast-1";
         output = "json";
       };
+      "profile irodas-ai-agents" = {
+        sso_session = "irodas";
+        sso_account_id = "646095933016";
+        sso_role_name = "AdministratorAccess";
+        region = "ap-northeast-1";
+        output = "json";
+      };
       "profile irodas-rpa-stg" = {
         sso_session = "irodas";
         sso_account_id = "657498838285";
