@@ -12,6 +12,7 @@ in
     ./ssh.nix
     # linux-pc の Claude Code に Mac の Chrome（DevTools）をつなぐ常駐トンネル
     ./devtools-linux-pc.nix
+    ./downloads-to-linux-pc.nix
     # iPhone の Moshi に Claude Code の承認待ちや完了を通知する hook（linux-pc と共有）
     ./moshi-claude.nix
     # ~/.aws/config と aws CLI（linux-pc と共有）
