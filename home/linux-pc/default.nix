@@ -69,6 +69,13 @@
     # yutaura-private の skill が前提にする llm + llm-openai-decisions（Mac の private と同じもの）。
     # nixos-26.05 では依存が古くて作れないので、flake.nix の overlay で unstable から作ったものを使う。
     pkgs.llm-with-decisions
+    # Slack の app を作る・動かす公式 CLI（Slack の plugin の skill が前提にする）。
+    (pkgs.callPackage ../../pkgs/slack-cli.nix { })
+    # ログイン待ちを知らせる個人の Slack のチャンネルと、返信を受け付ける本人の Slack ユーザー ID。
+    (pkgs.callPackage ../../pkgs/login-relay {
+      channel = "C0CTULG7A5U";
+      owner = "U037XCSBSUS";
+    })
   ];
 
   # Mac の private と同じく yutaura-private を有効にする。home/private/default.nix ごと import しない理由:
@@ -79,6 +86,21 @@
     "slack@slack" = true;
   };
   _claude.extraFiles."skills/photo-inbox/SKILL.md".source = ./claude-skills/photo-inbox/SKILL.md;
+  _claude.extraFiles."skills/headless-login/SKILL.md".source = ./claude-skills/headless-login/SKILL.md;
+  # skill だけに任せない理由: ログインは作業の途中で突然必要になり、skill を読まずに実行しがち。
+  # 実行する直前に思い出させ、ユーザーが端末の前にいないときに通知が漏れないようにする。
+  _claude.extraHooks.PreToolUse = [{
+    matcher = "Bash";
+    hooks = [{
+      type = "command";
+      command = lib.getExe (pkgs.writeShellApplication {
+        name = "login-reminder";
+        runtimeInputs = [ pkgs.jaq pkgs.gnugrep ];
+        text = builtins.readFile ./login-reminder.sh;
+      });
+      timeout = 5;
+    }];
+  }];
 
   # linux-pc の chromium ではなく Mac の Chrome につなぐ理由: DevTools のコメント機能は headless では使えないため。
   # ポートは home/private/devtools-linux-pc.sh（Mac の Chrome を転送してくる）の linux_pc_port と揃える。

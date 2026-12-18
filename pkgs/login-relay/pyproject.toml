@@ -1,0 +1,16 @@
+[project]
+name = "login-relay"
+version = "0.1.0"
+description = "CLI のログイン待ちを Slack に知らせ、スレッドの返信を受け取る"
+requires-python = ">=3.11"
+dependencies = ["slack-sdk"]
+
+[project.scripts]
+login-relay = "login_relay.cli:main"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["login_relay"]
