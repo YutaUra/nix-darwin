@@ -17,20 +17,44 @@ is_installed() {
     && jq -e --arg id "$1" '(.plugins[$id] // []) | length > 0' "$installed_json" > /dev/null 2>&1
 }
 
-# 未登録の marketplace を飛ばす理由: install は必ず失敗し、毎回の switch で警告が並ぶだけになる。
-# marketplace の登録は Claude Code の対話起動時（extraKnownMarketplaces）か手作業に任せる。
 is_marketplace_known() {
   [ -f "$marketplaces_json" ] \
     && jq -e --arg name "${1#*@}" 'has($name)' "$marketplaces_json" > /dev/null 2>&1
 }
 
+# settings.json の extraKnownMarketplaces に宣言された、marketplace add に渡す source。
+# 宣言だけに任せない理由: 宣言が登録になるのは Claude Code を対話起動したときなので、
+# marketplace を足した直後の switch では plugin が入らず、次の起動と switch まで遅れる。
+declared_source() {
+  jq -r --arg name "${1#*@}" '
+    .extraKnownMarketplaces[$name].source // empty
+    | if .source == "github" then .repo elif .source == "git" or .source == "url" then .url else empty end
+  ' "$config_dir/settings.json" 2> /dev/null
+}
+
+# 宣言も登録も無い marketplace は飛ばす。install は必ず失敗し、毎回の switch で警告が並ぶだけになるため。
 missing=()
+to_register=()
 for plugin_id in "$@"; do
   is_installed "$plugin_id" && continue
-  is_marketplace_known "$plugin_id" || continue
+  if ! is_marketplace_known "$plugin_id"; then
+    source="$(declared_source "$plugin_id")"
+    [ -n "$source" ] || continue
+    to_register+=("${plugin_id#*@}=$source")
+  fi
   missing+=("$plugin_id")
 done
 [ "${#missing[@]}" -gt 0 ] || exit 0
+
+run_claude() {
+  if [ "$config_dir" = "$HOME/.claude" ]; then
+    # 既定の root で CLAUDE_CONFIG_DIR を明示しない理由: 明示すると .claude.json の
+    # 置き場所が ~/.claude.json から ~/.claude/.claude.json に変わってしまう。
+    env -u CLAUDE_CONFIG_DIR claude "$@" < /dev/null
+  else
+    CLAUDE_CONFIG_DIR="$config_dir" claude "$@" < /dev/null
+  fi
+}
 
 # claude plugin install は settings.json も書き換えるが、home-manager の settings.json は
 # nix store への読み取り専用 symlink で EACCES になる。install 中だけ実ファイルに差し替え、
@@ -44,17 +68,23 @@ if [ -L "$settings" ]; then
   mv -f "$writable_copy" "$settings"
 fi
 
+failed_marketplaces=" "
+for entry in "${to_register[@]}"; do
+  name="${entry%%=*}"
+  echo "Claude Code の marketplace を登録します: $name ($config_dir)"
+  run_claude plugin marketplace add "${entry#*=}" || {
+    echo "warning: Claude Code の marketplace $name の登録に失敗しました（$config_dir）" >&2
+    failed_marketplaces+="$name "
+  }
+done
+
 for plugin_id in "${missing[@]}"; do
+  [[ "$failed_marketplaces" == *" ${plugin_id#*@} "* ]] && continue
   echo "Claude Code plugin を install します: $plugin_id ($config_dir)"
   # -y を付けない理由: marketplace 側が宣言したコマンドを確認なしに実行する許可になるため。
   # そうした plugin は失敗させ、手で /plugin install してもらう。
-  if [ "$config_dir" = "$HOME/.claude" ]; then
-    # 既定の root で CLAUDE_CONFIG_DIR を明示しない理由: 明示すると .claude.json の
-    # 置き場所が ~/.claude.json から ~/.claude/.claude.json に変わってしまう。
-    env -u CLAUDE_CONFIG_DIR claude plugin install "$plugin_id" < /dev/null
-  else
-    CLAUDE_CONFIG_DIR="$config_dir" claude plugin install "$plugin_id" < /dev/null
-  fi || echo "warning: Claude Code plugin $plugin_id の install に失敗しました（$config_dir）" >&2
+  run_claude plugin install "$plugin_id" \
+    || echo "warning: Claude Code plugin $plugin_id の install に失敗しました（$config_dir）" >&2
 done
 
 # install の失敗で activation 全体を止めない（VPN 未接続などで次回に回せばよいため）。
