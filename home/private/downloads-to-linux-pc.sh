@@ -11,6 +11,7 @@ REMOTE_TARGET="${REMOTE_TARGET:-yutaura@$REMOTE_HOST:inbox/mac-downloads/}"
 # 外出先（テザリングなど）で大きいファイルを勝手に送り、回線を圧迫しないための上限。
 MAX_BYTES_OFF_LAN="${MAX_BYTES_OFF_LAN:-$((20 * 1024 * 1024))}"
 TAILSCALE="${TAILSCALE:-/Applications/Tailscale.app/Contents/MacOS/Tailscale}"
+HEIC_CACHE_DIR="${HEIC_CACHE_DIR:-$HOME/.cache/heic-to-jpeg}"
 
 marker="$STATE_DIR/last-run"
 next_marker="$STATE_DIR/next-run"
@@ -47,10 +48,24 @@ is_on_lan() {
   esac
 }
 
+# symlink は heic-to-jpeg の変換結果を指すものだけたどる。どこでも指せる symlink をたどると、
+# Downloads に置かれたリンク 1 つで秘密鍵などの手元のファイルまで送ってしまうため。
+heic_cache_real="$(readlink -f "$HEIC_CACHE_DIR" 2> /dev/null || echo "$HEIC_CACHE_DIR")"
+
 files=()
 lan_checked=""
 on_lan=1
 for name in "${candidates[@]}"; do
+  if [ -L "$DOWNLOADS_DIR/$name" ]; then
+    target="$(readlink -f "$DOWNLOADS_DIR/$name")" || continue
+    case "$target" in
+      "$heic_cache_real"/*) ;;
+      *)
+        echo "heic-to-jpeg の置き場以外を指す symlink なので送らない: $name" >&2
+        continue
+        ;;
+    esac
+  fi
   size="$(wc -c < "$DOWNLOADS_DIR/$name" 2> /dev/null | tr -d ' ')" || continue
   [ -n "$size" ] || continue
   if [ "$size" -gt "$MAX_BYTES_OFF_LAN" ]; then

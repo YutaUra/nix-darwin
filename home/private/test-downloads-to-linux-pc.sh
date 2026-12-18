@@ -17,7 +17,8 @@ export STATE_DIR="$WORK/state"
 export REMOTE_TARGET="$WORK/remote/"
 export MAX_BYTES_OFF_LAN=1000
 export TAILSCALE="$WORK/fake-tailscale"
-mkdir -p "$DOWNLOADS_DIR" "$WORK/remote"
+export HEIC_CACHE_DIR="$WORK/heic-cache"
+mkdir -p "$DOWNLOADS_DIR" "$WORK/remote" "$HEIC_CACHE_DIR"
 cat > "$TAILSCALE" <<'EOF'
 #!/usr/bin/env bash
 echo "$FAKE_PING_OUTPUT"
@@ -89,10 +90,16 @@ run
 assert "失敗したファイルは次の実行で送り直さない" not_sent offline.txt
 
 # --- 10. heic-to-jpeg が作る symlink は実体を送る ---
-echo jpeg > "$WORK/converted.jpeg"
-ln -s "$WORK/converted.jpeg" "$DOWNLOADS_DIR/photo.jpeg"
+echo jpeg > "$HEIC_CACHE_DIR/photo.jpeg"
+ln -s "$HEIC_CACHE_DIR/photo.jpeg" "$DOWNLOADS_DIR/photo.jpeg"
 run
-assert "symlink は実体のファイルとして送る" test -f "$WORK/remote/photo.jpeg" -a ! -L "$WORK/remote/photo.jpeg"
+assert "heic-to-jpeg の symlink は実体のファイルとして送る" test -f "$WORK/remote/photo.jpeg" -a ! -L "$WORK/remote/photo.jpeg"
+
+# --- 11. それ以外を指す symlink はたどらない（秘密鍵などを送ってしまわないため） ---
+echo secret > "$WORK/id_ed25519"
+ln -s "$WORK/id_ed25519" "$DOWNLOADS_DIR/key"
+run
+assert "heic-to-jpeg の置き場以外を指す symlink は送らない" not_sent key
 
 echo "---- PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
