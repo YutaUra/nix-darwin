@@ -16,6 +16,7 @@ let
     grafana = "http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
     playwright = "http://127.0.0.1:9323";
     files = "http://127.0.0.1:${toString publicHtmlPort}";
+    upload = "http://127.0.0.1:${toString inboxUploadPort}";
     # TP-Link の hub（Easy Smart Switch）の管理画面。HTTP しか話さない。
     # IP は hub 側で固定していて、Deco の DHCP の範囲（.50 以上）の外にあるので衝突しない。
     sg108e = "http://192.168.68.2:80";
@@ -24,6 +25,7 @@ let
   # datasource の provisioning で uid を指定していないため、Grafana が名前から作った値。
   grafanaPrometheusUid = "PBFA97CFB590B2093";
   publicHtmlPort = 9340;
+  inboxUploadPort = 9341;
 in
 {
   imports =
@@ -317,6 +319,8 @@ in
     "e ${home}/.cache/ssh-paste - - - 7d"
     # public-html-index が配信するディレクトリ。
     "d ${home}/public_html 0755 ${user} users -"
+    # inbox-upload が iPhone から受け取った写真の置き場。元は iPhone にあるので 30 日で消す。
+    "d ${home}/inbox 0700 ${user} users 30d"
   ];
   systemd.services.claude-session-metrics = {
     serviceConfig = {
@@ -874,6 +878,25 @@ in
       # 配信に要らないホームの他のファイル（トークンなど）は、サーバーに不具合があっても読めないようにする。
       ProtectHome = "tmpfs";
       BindReadOnlyPaths = [ "${home}/public_html" ];
+      ProtectSystem = "strict";
+      PrivateTmp = true;
+      NoNewPrivileges = true;
+    };
+  };
+
+  # iPhone などから共有シートで写真を送り、Claude Code に読ませる受け口。https://upload.<tailnet>.ts.net/
+  # Taildrop を使わない理由: linux-pc はタグ付きの端末なので、Taildrop の受け取り先になれないため。
+  systemd.services.inbox-upload = {
+    after = [ "systemd-tmpfiles-setup.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      # DynamicUser にしない理由: 受け取った写真を、Claude Code（本人のユーザー）が読めなくなるため。
+      User = user;
+      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/inbox-upload { })} -root ${home}/inbox -listen 127.0.0.1:${toString inboxUploadPort} -host upload.${tailnetDomain} -allow-login ${config.home-manager.users.${user}.programs.git.settings.user.email} -heif-dec ${pkgs.libheif.bin}/bin/heif-dec";
+      Restart = "always";
+      RestartSec = 10;
+      ProtectHome = "tmpfs";
+      BindPaths = [ "${home}/inbox" ];
       ProtectSystem = "strict";
       PrivateTmp = true;
       NoNewPrivileges = true;

@@ -77,6 +77,7 @@
     "yutaura-private@yutaura-marketplace" = true;
     "chrome-devtools-mcp@chrome-devtools-plugins" = true;
   };
+  _claude.extraFiles."skills/photo-inbox/SKILL.md".source = ./claude-skills/photo-inbox/SKILL.md;
 
   # linux-pc の chromium ではなく Mac の Chrome につなぐ理由: DevTools のコメント機能は headless では使えないため。
   # ポートは home/private/devtools-linux-pc.sh（Mac の Chrome を転送してくる）の linux_pc_port と揃える。
