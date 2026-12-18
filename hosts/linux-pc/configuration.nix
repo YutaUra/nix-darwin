@@ -17,6 +17,8 @@ let
     playwright = "http://127.0.0.1:9323";
     files = "http://127.0.0.1:${toString publicHtmlPort}";
     upload = "http://127.0.0.1:${toString inboxUploadPort}";
+    # OpenPaper の待ち受けは 127.0.0.1:29880 固定（home/linux-pc/openpaper.nix）。
+    openpaper = "http://127.0.0.1:29880";
     # TP-Link の hub（Easy Smart Switch）の管理画面。HTTP しか話さない。
     # IP は hub 側で固定していて、Deco の DHCP の範囲（.50 以上）の外にあるので衝突しない。
     sg108e = "http://192.168.68.2:80";
@@ -902,6 +904,12 @@ in
       NoNewPrivileges = true;
     };
   };
+
+  # OpenPaper は 127.0.0.1 / localhost 以外の Host を拒否するので、tailscale serve の名前を許可する
+  # （pkgs/openpaper/allowed-origins.patch）。home-manager 側ではなくここで渡すのは、tailnet の名前がここにあるため。
+  home-manager.users.${user}.systemd.user.services.openpaper.Service.Environment = [
+    "OPENPAPER_ALLOWED_ORIGINS=https://openpaper.${tailnetDomain}"
+  ];
 
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];

@@ -2,11 +2,7 @@
 let
   sculta = pkgs.callPackage ../../pkgs/sculta.nix { };
 
-  claude-mcp-add = pkgs.writeShellApplication {
-    name = "claude-mcp-add";
-    runtimeInputs = [ pkgs.claude-code pkgs.jq ];
-    text = builtins.readFile ./claude-mcp-add.sh;
-  };
+  claude-mcp-add = pkgs.callPackage ./claude-mcp-add.nix { };
 
   # ${sculta}/bin ではなく profileDirectory を使う理由: 登録は「未登録のときだけ」行うので、
   # store パスを書くと sculta を上げたときに古いパスのまま残り、GC 後に起動できなくなる。

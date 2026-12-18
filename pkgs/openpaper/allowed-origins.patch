@@ -1,0 +1,26 @@
+diff --git a/packages/server/src/server.ts b/packages/server/src/server.ts
+index d650ee0..27c1ba4 100644
+--- a/packages/server/src/server.ts
++++ b/packages/server/src/server.ts
+@@ -95,6 +95,12 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
+   const tailwind = new TailwindService();
+   const images = new ImageGenService(hub, media);
+   const policy = new OriginPolicy(port, opts.dev ? ['http://127.0.0.1:5173', 'http://localhost:5173'] : []);
++  // Extra origins for serving the editor behind a reverse proxy (e.g. tailscale serve). Opt-in; unset keeps loopback-only.
++  const allowedOrigins = (process.env.OPENPAPER_ALLOWED_ORIGINS ?? '')
++    .split(',')
++    .map((o) => o.trim())
++    .filter(Boolean);
++  for (const origin of allowedOrigins) policy.allowOrigin(origin);
+ 
+   // eslint-disable-next-line prefer-const
+   let sync: ReturnType<typeof createSyncServer>;
+@@ -155,7 +161,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
+   await siteStore.init();
+   // Proxied sites may talk to the editor wherever it's served from (and to the Vite editor in dev).
+   const siteProxies = new SiteProxies({
+-    editorOrigins: [url, `http://localhost:${port}`, ...(opts.dev ? ['http://127.0.0.1:5173', 'http://localhost:5173'] : [])],
++    editorOrigins: [url, `http://localhost:${port}`, ...(opts.dev ? ['http://127.0.0.1:5173', 'http://localhost:5173'] : []), ...allowedOrigins],
+     store: siteStore,
+   });
+   const agents = new AgentService({
