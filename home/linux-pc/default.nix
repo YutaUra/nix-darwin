@@ -76,6 +76,7 @@
   _claude.extraPlugins = {
     "yutaura-private@yutaura-marketplace" = true;
     "chrome-devtools-mcp@chrome-devtools-plugins" = true;
+    "slack@slack" = true;
   };
   _claude.extraFiles."skills/photo-inbox/SKILL.md".source = ./claude-skills/photo-inbox/SKILL.md;
 

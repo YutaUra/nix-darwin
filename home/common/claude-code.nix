@@ -199,6 +199,10 @@ let
         source = "github";
         repo = "ChromeDevTools/chrome-devtools-mcp";
       };
+      slack.source = {
+        source = "github";
+        repo = "slackapi/slack-skills-plugin";
+      };
     };
     env = {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";
