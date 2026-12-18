@@ -11,6 +11,16 @@ let
   userProfile = config.home-manager.users.${user}.home.profileDirectory;
   tailnetDomain = "tailac853a.ts.net";
   tailscaleExe = pkgs.lib.getExe config.services.tailscale.package;
+  # tailscale serve で公開する Service（svc: を除いた名前）と転送先。
+  tailscaleServices = {
+    grafana = "http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
+    playwright = "http://127.0.0.1:9323";
+    files = "http://127.0.0.1:${toString publicHtmlPort}";
+    # TP-Link の hub（Easy Smart Switch）の管理画面。HTTP しか話さない。
+    # IP は hub 側で固定していて、Deco の DHCP の範囲（.50 以上）の外にあるので衝突しない。
+    sg108e = "http://192.168.68.2:80";
+    sg105e = "http://192.168.68.3:80";
+  };
   # datasource の provisioning で uid を指定していないため、Grafana が名前から作った値。
   grafanaPrometheusUid = "PBFA97CFB590B2093";
   publicHtmlPort = 9340;
@@ -373,7 +383,7 @@ in
         http_addr = "127.0.0.1";
         # 既定の 3000 にしない理由: 開発サーバーがよく使う番号で、アプリ開発のときにぶつかる。
         http_port = 9339;
-        root_url = "https://${config.networking.hostName}.${tailnetDomain}/";
+        root_url = "https://grafana.${tailnetDomain}/";
       };
       "auth.proxy" = {
         enabled = true;
@@ -786,9 +796,27 @@ in
     '';
   };
 
-  # Grafana を tailnet 内に HTTPS（https://linux-pc.<tailnet>.ts.net）で公開する。
-  # services.tailscale.serve を使わない理由: あれは tag 付きノード向けの Tailscale Services
-  # （svc:）用で、このノード自身のホスト名で公開する通常の tailscale serve とは別物のため。
+  # https://<名前>.<tailnet>.ts.net で公開する。ポートで分けない理由: 番号を覚えられず、
+  # hub 2 台の管理画面が同名の Cookie を使うため、同じホスト名だとセッションを上書きし合う。
+  # Service host にはタグが要るので tag:linux-pc を付けている（Service 定義・ACL・タグは別リポジトリの Terraform）。
+  # このマシン自身からは自分の Service に届かない（timeout）ので、動作は別の端末から確かめる。
+  # services.tailscale.serve を使わない理由: その set-config 形式は「外は HTTPS・裏は HTTP」を書けず
+  # （http:// だと 443 番で平文 HTTP を待ち受ける）、書ける raw 形式は deprecated のため。
+  # serve reset から始めるのは、nix から消した Service を残さないため。
+  systemd.services.tailscale-serve-services = {
+    after = [ "tailscaled.service" ];
+    wants = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = [ "${tailscaleExe} serve reset" ]
+        ++ pkgs.lib.mapAttrsToList
+          (name: target: "${tailscaleExe} serve --service=svc:${name} --https=443 ${target}")
+          tailscaleServices;
+    };
+  };
+
   # Claude Code（playwright-cli）が操作している Agent 用ブラウザを、iPhone などから見て
   # ログインなどを人が引き取れるようにする、playwright-cli 標準のダッシュボード。
   # 仮想画面 + VNC にしない理由: ダッシュボードは CDP の screencast で headless のままでも
@@ -822,34 +850,14 @@ in
       WorkingDirectory = home;
       # playwright-cli は home-manager の claude-code.nix で入る node 付きのラッパーを使う。
       # 127.0.0.1 にしない理由: ループバックで待ち受けると DNS rebinding 対策で Host が localhost 以外の
-      # リクエストを 403 にし、tailscale serve 経由（Host: linux-pc.<tailnet>.ts.net）で開けないため。
+      # リクエストを 403 にし、tailscale serve 経由（Host: playwright.<tailnet>.ts.net）で開けないため。
       # 0.0.0.0 でも 9323 番はファイアウォールで LAN に開けておらず、届くのは tailnet（tailscale0）からだけ。
       ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/playwright-cli.nix { })} show --port 9323 --host 0.0.0.0";
       Restart = "always";
       RestartSec = 10;
     };
   };
-  systemd.services.tailscale-serve-playwright-dashboard = {
-    after = [ "tailscaled.service" "playwright-dashboard.service" ];
-    wants = [ "tailscaled.service" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = "${tailscaleExe} serve --bg --https=8443 http://127.0.0.1:9323";
-    };
-  };
-  systemd.services.tailscale-serve-grafana = {
-    after = [ "tailscaled.service" "grafana.service" ];
-    wants = [ "tailscaled.service" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = "${tailscaleExe} serve --bg --https=443 http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}";
-    };
-  };
-  # ~/public_html に置いた HTML などを、tailnet 内に https://linux-pc.<tailnet>.ts.net:8444/ で公開する。
+  # ~/public_html に置いた HTML などを、tailnet 内に https://files.<tailnet>.ts.net/ で公開する。
   # tailscale serve にディレクトリを直接配信させない理由: トップが名前順のファイル一覧にしかならず、
   # どの資料を開いたかも分からないため、検索と「最近見た」を出せない。
   systemd.services.public-html-index = {
@@ -858,7 +866,7 @@ in
     serviceConfig = {
       # DynamicUser にしない理由: 本人しか読めない権限で置かれた資料を配信できなくなるため。
       User = user;
-      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/public-html-index { })} -root ${home}/public_html -state /var/lib/public-html-index/views.json -listen 127.0.0.1:${toString publicHtmlPort} -host ${config.networking.hostName}.${tailnetDomain}";
+      ExecStart = "${pkgs.lib.getExe (pkgs.callPackage ../../pkgs/public-html-index { })} -root ${home}/public_html -state /var/lib/public-html-index/views.json -listen 127.0.0.1:${toString publicHtmlPort} -host files.${tailnetDomain}";
       StateDirectory = "public-html-index";
       StateDirectoryMode = "0700";
       Restart = "always";
@@ -869,17 +877,6 @@ in
       ProtectSystem = "strict";
       PrivateTmp = true;
       NoNewPrivileges = true;
-    };
-  };
-  # 443 の下にパスで足さない理由: ルートの Grafana とパスがぶつからないよう、ポートで分ける。
-  systemd.services.tailscale-serve-public-html = {
-    after = [ "tailscaled.service" "public-html-index.service" ];
-    wants = [ "tailscaled.service" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = "${tailscaleExe} serve --bg --https=8444 http://127.0.0.1:${toString publicHtmlPort}";
     };
   };
 
