@@ -71,6 +71,15 @@
               type = "standard";
             };
           };
+          # cmd+space の「Spotlight 検索を表示」(hotkey ID 64)。ランチャーは Raycast を
+          # 使っていて、Spotlight が意図せず開くのが邪魔なため無効化する。
+          "64" = {
+            enabled = 0;
+            value = {
+              parameters = [ 32 49 1048576 ];
+              type = "standard";
+            };
+          };
         };
       };
     };
