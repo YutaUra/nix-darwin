@@ -52,7 +52,13 @@
     pkgs.claude-code
     pkgs.herdr
     # Mac は macOS 標準の python3 で足りているが、NixOS には入っていない。
-    pkgs.python3
+    # 常駐のアシスタントがグラフを画像にして見せるため、matplotlib と seaborn を入れておく。
+    # pkgs.python3 と並べて足さない理由: 同じ bin/python3 を持つ 2 つが home.packages に入ると
+    # buildEnv が collision で落ちる。withPackages の環境 1 つに置き換える。
+    (pkgs.python3.withPackages (ps: [
+      ps.matplotlib
+      ps.seaborn
+    ]))
     # playwright-cli が CDP で attach する Agent 用ブラウザ。Playwright が自分で落とすブラウザは
     # NixOS では共有ライブラリが解決できず起動しないため、nixpkgs の chromium を使う。
     pkgs.chromium
