@@ -35,6 +35,7 @@ in
       ./hardware-configuration.nix
       ./claude-failure-triage.nix
       ./github-runner.nix
+      ./nixos-switch.nix
       ./steam.nix
     ];
 
@@ -190,7 +191,9 @@ in
 
   # Mac の Ghostty は TERM=xterm-ghostty で接続してくる。Ghostty のシェル統合の ssh ラッパーを通らない接続
   # （スクリプトや他のクライアントから入ったとき）でも zsh が画面を描けるよう、terminfo を入れておく。
-  environment.systemPackages = [ pkgs.ghostty.terminfo ];
+  # bubblewrap と socat は Claude Code の bash の sandbox が使う。bubblewrap は setuid にせず
+  # user namespace で動かす（NixOS は security.allowUserNamespaces が既定で有効で、足す設定は無い）。
+  environment.systemPackages = [ pkgs.ghostty.terminfo pkgs.bubblewrap pkgs.socat ];
 
   # List packages installed in system profile.
   # You can use https://search.nixos.org/ to find more packages (and options).

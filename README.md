@@ -165,6 +165,15 @@ home-manager switch --flake .#qall-k8s
 |---|---|---|---|
 | `qall-k8s` | K8s 開発コンテナ | aarch64-linux | `home-manager switch --flake '.#qall-k8s'` |
 
+### Linux（nixosConfigurations）
+
+| プロファイル | 用途 | コマンド |
+|---|---|---|
+| `linux-pc` | 個人の Linux マシン | `sudo nixos-rebuild switch --flake '.#linux-pc'` |
+
+linux-pc は、常駐の AI アシスタントから承認つきで main のコミットを switch することもできる。
+仕組みと理由は [docs/linux-pc-nixos-switch.md](docs/linux-pc-nixos-switch.md) を参照。
+
 ## ディレクトリ構造
 
 ```
