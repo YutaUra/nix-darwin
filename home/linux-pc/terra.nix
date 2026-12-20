@@ -1,0 +1,22 @@
+# terra（agent orchestration 基盤）の常駐プロセスを動かす。Slack から作者のメンションを受けて Claude Code のセッションを動かす。
+# ログアウト中も Slack からの指示を受けられるよう、ホスト側の linger（hosts/linux-pc/configuration.nix）に頼る。
+{ config, ... }:
+let
+  terraDir = "${config.home.homeDirectory}/work/github.com/yutaura-dev/terra";
+in
+{
+  systemd.user.services.terra = {
+    Unit.Description = "terra daemon (agent orchestration)";
+    Service = {
+      WorkingDirectory = terraDir;
+      # Nix のパッケージにせず direnv exec でリポジトリから動かす理由: terra の devShell の bun と、
+      # .env / .env.local の環境変数（Slack の manager の token）を開発時と同じ形で読み、token を Nix store に入れないため
+      ExecStart = "${config.home.profileDirectory}/bin/direnv exec . bun run src/daemon/main.ts";
+      Restart = "on-failure";
+      RestartSec = 5;
+      # direnv の use flake が nix を、agent のセッションが git などを使うため
+      Environment = [ "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin" ];
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+}
