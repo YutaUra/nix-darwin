@@ -1,10 +1,16 @@
 # terra（agent orchestration 基盤）の常駐プロセスを動かす。Slack から作者のメンションを受けて Claude Code のセッションを動かす。
 # ログアウト中も Slack からの指示を受けられるよう、ホスト側の linger（hosts/linux-pc/configuration.nix）に頼る。
-{ config, ... }:
+{ config, pkgs, ... }:
 let
   terraDir = "${config.home.homeDirectory}/work/github.com/yutaura-dev/terra";
+  # CLI は direnv exec を通さない: 常駐プロセスに頼むだけで token は要らず、.env.local の token を CLI の環境に読み込まないため
+  terraCli = pkgs.writeShellScriptBin "terra" ''
+    exec ${pkgs.bun}/bin/bun ${terraDir}/src/cli/main.ts "$@"
+  '';
 in
 {
+  home.packages = [ terraCli ];
+
   systemd.user.services.terra = {
     Unit.Description = "terra daemon (agent orchestration)";
     Service = {
