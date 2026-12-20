@@ -3,9 +3,11 @@
 { config, pkgs, ... }:
 let
   terraDir = "${config.home.homeDirectory}/work/github.com/yutaura-dev/terra";
-  # CLI は direnv exec を通さない: 常駐プロセスに頼むだけで token は要らず、.env.local の token を CLI の環境に読み込まないため
+  # CLI は direnv exec を通さない: 常駐プロセスに頼むだけで token は要らず、.env.local の token を CLI の環境に読み込まないため。
+  # bun は既定で実行した場所の .env・bunfig.toml（preload でコードを動かせる）を読むので、.env は読まず、bunfig.toml は terra のものに固定する
   terraCli = pkgs.writeShellScriptBin "terra" ''
-    exec ${pkgs.bun}/bin/bun ${terraDir}/src/cli/main.ts "$@"
+    exec ${pkgs.bun}/bin/bun --no-env-file --config=${terraDir}/bunfig.toml \
+      ${terraDir}/src/cli/main.ts "$@"
   '';
 in
 {
