@@ -35,6 +35,7 @@ in
       ./hardware-configuration.nix
       ./claude-failure-triage.nix
       ./github-runner.nix
+      ./litellm.nix
       ./nixos-switch.nix
       ./steam.nix
     ];

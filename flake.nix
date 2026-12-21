@@ -158,6 +158,8 @@
           # nixos-26.05 の claude-code は古いので、Mac と同じく最新版に差し替える。
           { nixpkgs.overlays = [ (import ./overlays/claude-code.nix) (import ./overlays/gws.nix) (final: _: { herdr = inputs.herdr.packages.${final.stdenv.hostPlatform.system}.default; }) ]; }
           # antigravity-cli は nixos-26.05 に無いので、Mac と同じ unstable から持ってくる。
+          # litellm も unstable にする理由: nixos-26.05 の 1.86 は Meta Model API（meta/）に対応していないため。
+          # opencode も unstable にする理由: nixos-26.05 は V1 で、設定の書式が現行の V2 と違うため。
           # legacyPackages を使わない理由: unfree を許可していない評価なので、unfree の検査で評価が止まる。
           # llm-with-decisions も unstable で作る理由: llm 0.36 が要求する openai>3 と sqlite-utils>=4 が
           # nixos-26.05 には無く、依存の検査でビルドが落ちるため。
@@ -172,6 +174,8 @@
                 in
                 {
                   antigravity-cli = unstable.antigravity-cli;
+                  litellm = unstable.litellm;
+                  opencode = unstable.opencode;
                   llm-with-decisions = unstable.callPackage ./pkgs/llm-with-decisions.nix { };
                 })
             ];
