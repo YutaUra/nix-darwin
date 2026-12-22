@@ -40,6 +40,11 @@ in
     };
   };
 
+  # プロジェクトの .mcp.json（mcpServers 形式）を OpenCode でも読むプラグイン。
+  # 上流が標準で読むようになるまでの代替で、定義の正本は各プロジェクトの .mcp.json のままにする（ログインはクライアント別に要る）。
+  xdg.configFile."opencode/plugins/mcp-json/index.ts".source =
+    ./opencode-plugins/mcp-json/index.ts;
+
   # litellm の env ファイルを直接読ませない理由: {file:} はファイル全体を値にするうえ、Meta の API キーまで opencode に渡るため。
   home.activation.writeLitellmMasterKey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if [ -r ${litellmDir}/env ]; then
