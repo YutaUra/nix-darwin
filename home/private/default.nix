@@ -40,6 +40,10 @@ in
     llm-with-decisions
   ];
 
+  # 個人のアカウントだけ Opus 5.6 にする。共通の既定（5.5）を上げない理由: Enterprise では 5.6 は
+  # 組織の owner が有効にするまで使えず、仕事のアカウントで使えなければ起動時に失敗するため。
+  _claude.model = "claude-opus-5-6";
+
   # yutaura-private を home/common ではなく private に置く理由:
   # この plugin の skill は llm + llm-openai-decisions の存在を前提とする。
   # home/common で有効化すると recruit / qall-k8s にも配られ、

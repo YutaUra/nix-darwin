@@ -88,6 +88,9 @@
     })
   ];
 
+  # Mac の private と同じく Opus 5.6 にする（理由は home/private/default.nix）。
+  _claude.model = "claude-opus-5-6";
+
   # Mac の private と同じく yutaura-private を有効にする。home/private/default.nix ごと import しない理由:
   # gastown や launchd の moshi-hook など、Mac 専用の設定まで入ってしまうため。
   _claude.extraPlugins = {
