@@ -12,6 +12,7 @@
     ./openpaper.nix
     ./terra.nix
     ./opencode.nix
+    ./t3code.nix
     # iPhone の Moshi に Claude Code の承認待ちや完了を通知する hook（Mac の private と共有）
     ../private/moshi-claude.nix
     # ~/.aws/config と aws CLI（Mac の private と共有）

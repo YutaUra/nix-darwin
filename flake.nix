@@ -161,6 +161,7 @@
           # litellm も unstable にする理由: nixos-26.05 の 1.86 は Meta Model API（meta/）に対応していないため。
           # opencode も unstable にする理由: nixos-26.05 は V1 で、設定の書式が現行の V2 と違うため。
           # legacyPackages を使わない理由: unfree を許可していない評価なので、unfree の検査で評価が止まる。
+          # t3code も unstable にする理由: nixos-26.05 は 0.0.24 で、現行の 0.1 系から大きく遅れているため。
           # llm-with-decisions も unstable で作る理由: llm 0.36 が要求する openai>3 と sqlite-utils>=4 が
           # nixos-26.05 には無く、依存の検査でビルドが落ちるため。
           {
@@ -176,6 +177,8 @@
                   antigravity-cli = unstable.antigravity-cli;
                   litellm = unstable.litellm;
                   opencode = unstable.opencode;
+                  # 既定で Codex を同梱するが使っていないので外す。claude と opencode は home.packages から PATH で見える。
+                  t3code = unstable.t3code.override { enableCodex = false; };
                   llm-with-decisions = unstable.callPackage ./pkgs/llm-with-decisions.nix { };
                 })
             ];
