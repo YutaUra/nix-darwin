@@ -21,6 +21,8 @@ let
     openpaper = "http://127.0.0.1:29880";
     # T3 Code の待ち受けは 127.0.0.1:9344 固定（home/linux-pc/t3code.nix）。
     t3code = "http://127.0.0.1:9344";
+    # 個人の agent と話す Web App。常駐の設定は、アプリのリポジトリが持つ。
+    factory = "http://127.0.0.1:9350";
     # TP-Link の hub（Easy Smart Switch）の管理画面。HTTP しか話さない。
     # IP は hub 側で固定していて、Deco の DHCP の範囲（.50 以上）の外にあるので衝突しない。
     sg108e = "http://192.168.68.2:80";
