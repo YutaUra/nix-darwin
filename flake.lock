@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798677494,
-        "narHash": "sha256-jbALvTUjZV1R7vZCxT7wcWU5qLZugAVhbqlsJx8hG+k=",
+        "lastModified": 1798789057,
+        "narHash": "sha256-P39p85liJ9afhhtR+5d9wUvd9QlAPSktZsn3EXnMNz4=",
         "owner": "gastownhall",
         "repo": "beads",
-        "rev": "1be6f10b5bcd869690f1d200e9ce961d7cc69eff",
+        "rev": "c6a5e46899a62e157cfc792615b2437ecc17935e",
         "type": "github"
       },
       "original": {
@@ -65,11 +65,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798734104,
-        "narHash": "sha256-EBfOTNraBMMW7TN1BMB571D4r5aC3E7eRLOfl+CaSck=",
+        "lastModified": 1798844895,
+        "narHash": "sha256-AX4vn5rMy4MipHmAkZz9Y3eNPwiY9rtiqIqWpJbHh/w=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "74d075d0d6b249101f52b7c9c2ad9f3967442931",
+        "rev": "86e4c5e574927bbf1f3355718c720b2e6d722a6a",
         "type": "github"
       },
       "original": {
